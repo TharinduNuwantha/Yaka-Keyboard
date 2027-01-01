@@ -91,6 +91,7 @@ class KeyboardController(
   private val onSwitchIme: () -> Unit = {},
   private val onHideKeyboard: () -> Unit = {},
   private val onEmojiUsed: (String) -> Unit = {},
+  private val onInputModePersisted: (KeyboardInputMode) -> Unit = {},
 ) {
 
   private val _state = MutableStateFlow(KeyboardUiState())
@@ -102,24 +103,35 @@ class KeyboardController(
 
   fun updateSettings(settings: KeyboardSettings) {
     _state.update { current ->
+      val startupMode = settings.effectiveStartupInputMode
       val shouldSyncActiveMode =
         current.fieldMode == InputFieldMode.TEXT &&
           current.composingRaw.isEmpty() &&
-          current.preferredInputMode != settings.defaultInputMode
+          current.preferredInputMode != startupMode
       current.copy(
-        preferredInputMode = settings.defaultInputMode,
-        inputMode = if (shouldSyncActiveMode) settings.defaultInputMode else current.inputMode,
+        preferredInputMode = startupMode,
+        rememberLastLayout = settings.rememberLastLayout,
+        inputMode = if (shouldSyncActiveMode) startupMode else current.inputMode,
         hapticFeedbackEnabled = settings.hapticFeedbackEnabled,
+        vibrationIntensity = settings.vibrationIntensity,
+        keypressSoundEnabled = settings.keypressSoundEnabled,
         keypressEffectsEnabled = settings.keypressEffectsEnabled,
         longPressDurationMs = settings.longPressDurationMs,
         doubleSpacePeriodEnabled = settings.doubleSpacePeriodEnabled,
         showSuggestionBar = settings.showSuggestionBar,
         showToolbar = settings.showToolbar,
+        showNumberRow = settings.showNumberRow,
+        showSecondaryLabels = settings.showSecondaryLabels,
+        longPressSecondaryEnabled = settings.longPressSecondaryEnabled,
         showVoiceShortcut = settings.showVoiceShortcut,
         showEmojiShortcut = settings.showEmojiShortcut,
         showCalculatorShortcut = settings.showCalculatorShortcut,
         autoCapitalizationEnabled = settings.autoCapitalizationEnabled,
         heightPreset = settings.heightPreset,
+        customHeightOffsetDp = settings.customHeightOffsetDp,
+        largeKeyLabels = settings.largeKeyLabels,
+        highContrastMode = settings.highContrastMode,
+        simplifiedAppearance = settings.simplifiedAppearance,
         themeMode = settings.themeMode,
       )
     }
@@ -525,6 +537,7 @@ class KeyboardController(
     _state.update {
       it.copy(
         inputMode = mode,
+        preferredInputMode = if (it.rememberLastLayout) mode else it.preferredInputMode,
         layout = KeyboardLayout.LETTERS,
         activePanel = KeyboardPanel.NONE,
         shiftState = ShiftState.OFF,
@@ -532,6 +545,9 @@ class KeyboardController(
         suggestions = emptyList(),
         shortcutSuggestions = emptyList(),
       )
+    }
+    if (current.rememberLastLayout) {
+      onInputModePersisted(mode)
     }
   }
 
@@ -563,9 +579,26 @@ class KeyboardController(
 
   fun onSetPanel(panel: KeyboardPanel) {
     val current = _state.value
-    if (current.isSecureField && (panel == KeyboardPanel.CLIPBOARD || panel == KeyboardPanel.VOICE)) {
+    if (current.isSecureField && (panel == KeyboardPanel.CLIPBOARD || panel == KeyboardPanel.VOICE || panel == KeyboardPanel.STYLISH_TEXT)) {
       return
     }
+    val candidateWord =
+      if (panel == KeyboardPanel.STYLISH_TEXT) {
+        val selected = target.getSelectedText()?.toString()?.trim().orEmpty()
+        val beforeWord =
+          target.getTextBeforeCursor(32)?.toString()
+            ?.substringAfterLast(' ')
+            ?.substringAfterLast('\n')
+            ?.trim()
+            .orEmpty()
+        when {
+          selected.isNotEmpty() -> selected
+          current.composingRaw.isNotEmpty() -> current.composingRaw
+          beforeWord.isNotEmpty() && beforeWord.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } -> beforeWord
+          else -> current.stylishSourceWord.ifBlank { "Yaka" }
+        }
+      } else current.stylishSourceWord
+
     if (current.composingRaw.isNotEmpty() && panel != KeyboardPanel.NONE) {
       commitActiveComposing()
     }
@@ -575,8 +608,15 @@ class KeyboardController(
         activePanel = next,
         layout = if (next != KeyboardPanel.NONE) KeyboardLayout.LETTERS else it.layout,
         clipboardStatusMessage = null,
+        stylishSourceWord = candidateWord,
       )
     }
+  }
+
+  /** Inserts a decorated Unicode string (and optionally replaces current selection/word). */
+  fun onInsertStyledText(styledText: String) {
+    if (styledText.isEmpty() || _state.value.isSecureField) return
+    onInsertPlainText(styledText, closePanel = true)
   }
 
   // ---- Built-in safe Calculator actions ----

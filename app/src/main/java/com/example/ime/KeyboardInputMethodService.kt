@@ -2,6 +2,7 @@ package com.example.ime
 
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
+import android.media.AudioManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -75,7 +76,7 @@ class KeyboardInputMethodService :
 
   private var cachedVibrator: Vibrator? = null
   private var cachedHasVibrator: Boolean = false
-  private var cachedVibrationEffect: VibrationEffect? = null
+  private var cachedAudioManager: AudioManager? = null
   private var currentRetentionLimit: Int = 25
 
   override fun onCreate() {
@@ -91,10 +92,7 @@ class KeyboardInputMethodService :
         getSystemService(VIBRATOR_SERVICE) as? Vibrator
       }
     cachedHasVibrator = cachedVibrator?.hasVibrator() == true
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      cachedVibrationEffect =
-        VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE)
-    }
+    cachedAudioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
 
     settingsRepository = KeyboardSettingsRepository(applicationContext)
     themeRepository = ThemeRepository(applicationContext)
@@ -111,6 +109,9 @@ class KeyboardInputMethodService :
         onSwitchIme = { switchToNextKeyboard() },
         onHideKeyboard = { requestHideSelf(0) },
         onEmojiUsed = { emoji -> serviceScope.launch { emojiHistoryManager.recordUsed(emoji) } },
+        onInputModePersisted = { mode ->
+          serviceScope.launch { settingsRepository.saveLastSelectedInputMode(mode) }
+        },
       )
 
     serviceScope.launch {
@@ -179,19 +180,19 @@ class KeyboardInputMethodService :
               controller.onExpandQuickText(it)
             },
             onSpace = {
-              performKeyHaptic()
+              performKeyFeedback(AudioManager.FX_KEYPRESS_SPACEBAR)
               controller.onSpace()
             },
             onBackspace = {
-              performKeyHaptic()
+              performKeyFeedback(AudioManager.FX_KEYPRESS_DELETE)
               controller.onBackspace()
             },
             onEnter = {
-              performKeyHaptic()
+              performKeyFeedback(AudioManager.FX_KEYPRESS_RETURN)
               controller.onEnter()
             },
             onShiftTap = {
-              performKeyHaptic()
+              performKeyFeedback()
               controller.onShiftTap()
             },
             onShiftLongPress = {
@@ -282,12 +283,16 @@ class KeyboardInputMethodService :
             onVoiceCancel = { voiceTypingManager.cancel() },
             onVoiceSetLocale = { locale -> voiceTypingManager.setLocale(locale) },
             onVoiceInsert = { text ->
-              performKeyHaptic()
+              performKeyFeedback()
               controller.onInsertPlainText(text, closePanel = true)
               voiceTypingManager.clearRecognized()
             },
+            onInsertStyledText = { styled ->
+              performKeyFeedback()
+              controller.onInsertStyledText(styled)
+            },
             onSwitchIme = {
-              performKeyHaptic()
+              performKeyFeedback()
               controller.onSwitchToNextIme()
             },
             onOpenSettings = {
@@ -405,14 +410,24 @@ class KeyboardInputMethodService :
   }
 
   private fun performKeyHaptic() {
-    if (!controller.state.value.hapticFeedbackEnabled || !cachedHasVibrator) return
+    performKeyFeedback(AudioManager.FX_KEYPRESS_STANDARD)
+  }
+
+  private fun performKeyFeedback(soundEffect: Int = AudioManager.FX_KEYPRESS_STANDARD) {
+    val snapshot = controller.state.value
+    if (snapshot.keypressSoundEnabled) {
+      cachedAudioManager?.playSoundEffect(soundEffect, -1f)
+    }
+    if (!snapshot.hapticFeedbackEnabled || !cachedHasVibrator) return
     val vibrator = cachedVibrator ?: return
+    val intensity = snapshot.vibrationIntensity
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val effect = cachedVibrationEffect ?: return
-      vibrator.vibrate(effect)
+      val amplitude =
+        if (vibrator.hasAmplitudeControl()) intensity.amplitude else VibrationEffect.DEFAULT_AMPLITUDE
+      vibrator.vibrate(VibrationEffect.createOneShot(intensity.durationMs, amplitude))
     } else {
       @Suppress("DEPRECATION")
-      vibrator.vibrate(12L)
+      vibrator.vibrate(intensity.durationMs)
     }
   }
 }

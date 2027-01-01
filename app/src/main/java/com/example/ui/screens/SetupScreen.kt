@@ -25,11 +25,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Height
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,21 +61,34 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.ime.ImeSetupStatus
+import com.example.settings.KeyboardInputMode
+import com.example.settings.KeyboardSettings
+import com.example.themes.KeyboardThemeConfig
+import com.example.themes.LiveBackgroundMode
+import com.example.themes.RgbEffectMode
+import com.example.themes.ui.KeyboardLivePreview
+import com.example.themes.ui.PreviewLayoutMode
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 
 @Composable
 fun SetupScreen(
   status: ImeSetupStatus,
+  settings: KeyboardSettings,
+  activeTheme: KeyboardThemeConfig,
   onEnableKeyboard: () -> Unit,
   onSelectDefault: () -> Unit,
   onOpenTest: () -> Unit,
-  onOpenSettings: () -> Unit,
+  onOpenThemeStudio: () -> Unit,
+  onOpenStylishText: () -> Unit,
+  onOpenSettingsSection: (SettingsSection?) -> Unit,
+  onOpenPrivacy: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val palette = YakaThemeTokens.palette
@@ -78,6 +97,32 @@ fun SetupScreen(
     if (LocalInspectionMode.current) painterResource(R.drawable.img_yaka_hero) else null
   val previewLogo =
     if (LocalInspectionMode.current) painterResource(R.drawable.img_launcher_yaka) else null
+
+  val effectiveLayout =
+    when (settings.effectiveStartupInputMode) {
+      KeyboardInputMode.SINHALA_PHONETIC -> PreviewLayoutMode.PHONETIC
+      KeyboardInputMode.SINHALA_WIJESEKARA -> PreviewLayoutMode.WIJESEKARA
+      KeyboardInputMode.ENGLISH -> PreviewLayoutMode.ENGLISH
+    }
+
+  val dashboardTheme =
+    remember(activeTheme, settings.highContrastMode, settings.simplifiedAppearance, settings.heightPreset, settings.customHeightOffsetDp) {
+      var t =
+        activeTheme.copy(
+          keyHeightOffsetDp = (settings.heightPreset.heightOffsetDp + settings.customHeightOffsetDp).coerceIn(-8, 14),
+        )
+      if (settings.simplifiedAppearance) {
+        t = t.copy(
+          keyShadowIntensity = 0f,
+          keyOpacity = 1f,
+          reducedEffects = true,
+          rgbMode = RgbEffectMode.NONE,
+          liveMode = LiveBackgroundMode.NONE,
+          backgroundGradientEnd = null,
+        )
+      }
+      t
+    }
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
@@ -178,11 +223,140 @@ fun SetupScreen(
         }
       }
 
+      // Live Active Theme & Layout Personalization Snapshot
+      Card(
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
+        shape = RoundedCornerShape(20.dp),
+        modifier =
+          Modifier.fillMaxWidth().border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp)),
+      ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column {
+              Text(
+                text = "Your Yaka setup",
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.textPrimary,
+              )
+              Text(
+                text = "${activeTheme.name} • ${settings.effectiveStartupInputMode.displayLabel}",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                fontFamily = SinhalaSafeFamily,
+              )
+            }
+            Box(
+              modifier =
+                Modifier.clip(RoundedCornerShape(12.dp))
+                  .background(if (status.isReady) palette.successContainer else palette.accentContainer)
+                  .padding(horizontal = 10.dp, vertical = 5.dp),
+            ) {
+              Text(
+                text = if (status.isReady) "Active" else if (status.isEnabled) "Enabled" else "Setup needed",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (status.isReady) palette.success else palette.onAccentContainer,
+                fontWeight = FontWeight.SemiBold,
+              )
+            }
+          }
+
+          KeyboardLivePreview(
+            theme = dashboardTheme,
+            backgroundBitmap = null,
+            layoutMode = effectiveLayout,
+            animateEffects = false,
+            compact = false,
+          )
+
+          // Real saved settings summary chips
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            StatusPill(
+              label = "Size: ${settings.heightPreset.label}",
+              modifier = Modifier.weight(1f),
+            )
+            StatusPill(
+              label = if (settings.hapticFeedbackEnabled) "Vibe: ${settings.vibrationIntensity.label}" else "Vibe: Off",
+              modifier = Modifier.weight(1f),
+            )
+            StatusPill(
+              label = if (settings.keypressSoundEnabled) "Sound: On" else "Sound: Off",
+              modifier = Modifier.weight(1f),
+            )
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            StatusPill(
+              label = if (settings.showNumberRow) "Numbers: On" else "Numbers: Off",
+              modifier = Modifier.weight(1f),
+            )
+            StatusPill(
+              label = if (settings.rememberLastLayout) "Last layout: On" else "Last layout: Off",
+              modifier = Modifier.weight(1f),
+            )
+            StatusPill(
+              label = if (settings.highContrastMode || settings.largeKeyLabels) "A11y: Custom" else "A11y: Standard",
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      }
+
+      // Personalization Quick Actions (8 genuine destinations)
+      Text(
+        text = "Personalize & tools",
+        style = MaterialTheme.typography.titleMedium,
+        color = palette.textPrimary,
+        modifier = Modifier.padding(top = 2.dp),
+      )
+
+      val quickActions =
+        listOf(
+          DashboardAction(Icons.Rounded.Palette, "Theme Studio", activeTheme.name, "dash_themes", onOpenThemeStudio),
+          DashboardAction(Icons.Rounded.TextFields, "Stylish Text", "16 Unicode styles", "dash_stylish", onOpenStylishText),
+          DashboardAction(Icons.Rounded.Settings, "Keyboard Settings", "All controls", "dash_settings") {
+            onOpenSettingsSection(null)
+          },
+          DashboardAction(Icons.Rounded.Language, "Language & Layout", settings.defaultInputMode.shortLabel, "dash_language") {
+            onOpenSettingsSection(SettingsSection.LANGUAGE)
+          },
+          DashboardAction(Icons.Rounded.Tune, "Key Customization", "Rows & feedback", "dash_keys") {
+            onOpenSettingsSection(SettingsSection.BEHAVIOR)
+          },
+          DashboardAction(Icons.Rounded.Height, "Keyboard Height", settings.heightPreset.label, "dash_height") {
+            onOpenSettingsSection(SettingsSection.SIZE)
+          },
+          DashboardAction(Icons.Rounded.AccessibilityNew, "Accessibility", "Contrast & size", "dash_accessibility") {
+            onOpenSettingsSection(SettingsSection.ACCESSIBILITY)
+          },
+          DashboardAction(Icons.Rounded.Shield, "Privacy Center", "Permissions & data", "dash_privacy", onOpenPrivacy),
+        )
+
+      quickActions.chunked(2).forEach { pair ->
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          pair.forEach { item ->
+            QuickActionTile(action = item, modifier = Modifier.weight(1f))
+          }
+        }
+      }
+
       Text(
         text = stringResource(R.string.setup_intro_note),
         style = MaterialTheme.typography.bodyMedium,
         color = palette.textSecondary,
         lineHeight = 21.sp,
+        modifier = Modifier.padding(top = 4.dp),
       )
 
       // Live System Activation Progress Card
@@ -275,7 +449,7 @@ fun SetupScreen(
         onClick = onSelectDefault,
       )
 
-      // Step 3: Test Sinhala and English typing (honest action step — not marked done falsely)
+      // Step 3: Test Sinhala and English typing
       SetupStepCard(
         stepNumber = 3,
         icon = Icons.Rounded.Keyboard,
@@ -290,32 +464,6 @@ fun SetupScreen(
         onClick = onOpenTest,
       )
 
-      // Quick shortcuts: Settings & Singlish examples
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-      ) {
-        OutlinedButton(
-          onClick = onOpenSettings,
-          shape = RoundedCornerShape(14.dp),
-          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-          modifier = Modifier.weight(1f).testTag("setup_settings_shortcut"),
-        ) {
-          Icon(
-            imageVector = Icons.Rounded.Tune,
-            contentDescription = null,
-            tint = palette.accent,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(modifier = Modifier.width(8.dp))
-          Text(
-            text = stringResource(R.string.setup_settings_cta),
-            color = palette.textPrimary,
-            style = MaterialTheme.typography.labelLarge,
-          )
-        }
-      }
-
       // Singlish Preview Showcase
       SinglishShowcaseCard(onTryNow = onOpenTest)
 
@@ -328,6 +476,85 @@ fun SetupScreen(
 
       Spacer(modifier = Modifier.height(10.dp))
     }
+  }
+}
+
+private data class DashboardAction(
+  val icon: ImageVector,
+  val title: String,
+  val subtitle: String,
+  val testTag: String,
+  val onClick: () -> Unit,
+)
+
+@Composable
+private fun QuickActionTile(action: DashboardAction, modifier: Modifier = Modifier) {
+  val palette = YakaThemeTokens.palette
+  Row(
+    modifier =
+      modifier
+        .clip(RoundedCornerShape(16.dp))
+        .background(palette.surface)
+        .border(1.dp, palette.outlineSubtle, RoundedCornerShape(16.dp))
+        .testTag(action.testTag)
+        .clickable(onClick = action.onClick)
+        .padding(horizontal = 12.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Box(
+      modifier =
+        Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(palette.accentContainer),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = action.icon,
+        contentDescription = null,
+        tint = palette.accent,
+        modifier = Modifier.size(19.dp),
+      )
+    }
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = action.title,
+        color = palette.textPrimary,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        text = action.subtitle,
+        color = palette.textSecondary,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        fontFamily = SinhalaSafeFamily,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+  }
+}
+
+@Composable
+private fun StatusPill(label: String, modifier: Modifier = Modifier) {
+  val palette = YakaThemeTokens.palette
+  Box(
+    modifier =
+      modifier
+        .clip(RoundedCornerShape(10.dp))
+        .background(palette.surfaceElevated)
+        .padding(horizontal = 8.dp, vertical = 6.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      text = label,
+      color = palette.textSecondary,
+      fontSize = 11.sp,
+      fontWeight = FontWeight.Medium,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 

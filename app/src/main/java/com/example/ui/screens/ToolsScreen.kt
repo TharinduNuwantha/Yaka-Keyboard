@@ -76,6 +76,7 @@ fun ToolsScreen(
   onDeleteClip: (String) -> Unit,
   onClearClipboard: () -> Unit,
   onVoicePermissionResult: () -> Unit,
+  onOpenStylishText: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val palette = YakaThemeTokens.palette
@@ -118,10 +119,47 @@ fun ToolsScreen(
           color = palette.textPrimary,
         )
         Text(
-          text = "Manage local shortcuts, smart clipboard, calculator, and voice typing permissions.",
+          text = "Manage local shortcuts, stylish text, smart clipboard, calculator, and voice typing permissions.",
           style = MaterialTheme.typography.bodyMedium,
           color = palette.textSecondary,
         )
+      }
+
+      // 0. Stylish Text Studio shortcut card
+      Card(
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
+        shape = RoundedCornerShape(20.dp),
+        modifier =
+          Modifier.fillMaxWidth()
+            .border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp))
+            .testTag("tools_open_stylish_text_card")
+            .clickable(onClick = onOpenStylishText),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(18.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.accentContainer),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(text = "𝐀", color = palette.accent, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "Stylish Text Studio",
+              style = MaterialTheme.typography.titleMedium,
+              color = palette.textPrimary,
+            )
+            Text(
+              text = "16 offline Unicode styles for English text • Sinhala stays untouched",
+              style = MaterialTheme.typography.bodySmall,
+              color = palette.textSecondary,
+            )
+          }
+        }
       }
 
       // 1. Voice Typing Setup & Honest Disclosure

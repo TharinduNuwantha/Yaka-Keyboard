@@ -20,6 +20,7 @@ import com.example.settings.KeyboardLanguage
 import com.example.settings.KeyboardSettings
 import com.example.settings.KeyboardSettingsRepository
 import com.example.settings.ThemeMode
+import com.example.settings.VibrationIntensity
 import com.example.themes.KeyboardBackgroundManager
 import com.example.themes.KeyboardThemeConfig
 import com.example.themes.ThemeImportResult
@@ -28,8 +29,10 @@ import com.example.themes.ThemePreferencesState
 import com.example.themes.ThemeRepository
 import com.example.tools.ClipboardHistoryManager
 import com.example.tools.ClipboardItem
+import com.example.tools.EmojiHistoryManager
 import com.example.tools.QuickTextManager
 import com.example.tools.TextShortcut
+import com.example.ui.screens.SettingsSection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +50,8 @@ enum class AppTab {
 data class MainUiState(
   val selectedTab: AppTab = AppTab.SETUP,
   val showPrivacy: Boolean = false,
+  val showStylishText: Boolean = false,
+  val settingsFocusSection: SettingsSection? = null,
   val setupStatus: ImeSetupStatus = ImeSetupStatus(),
   val settings: KeyboardSettings = KeyboardSettings(),
   val themePrefs: ThemePreferencesState = ThemePreferencesState(),
@@ -66,6 +71,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   private val backgroundManager = KeyboardBackgroundManager(application.applicationContext)
   private val quickTextManager = QuickTextManager(application.applicationContext)
   private val clipboardManager = ClipboardHistoryManager(application.applicationContext)
+  private val emojiHistoryManager = EmojiHistoryManager(application.applicationContext)
 
   private val _uiState = MutableStateFlow(MainUiState())
   val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -110,15 +116,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun selectTab(tab: AppTab) {
-    _uiState.update { it.copy(selectedTab = tab, showPrivacy = false, clipboardFeedback = null, themeFeedback = null) }
+    _uiState.update {
+      it.copy(
+        selectedTab = tab,
+        showPrivacy = false,
+        showStylishText = false,
+        clipboardFeedback = null,
+        themeFeedback = null,
+      )
+    }
+  }
+
+  fun openSettingsSection(section: SettingsSection?) {
+    _uiState.update {
+      it.copy(
+        selectedTab = AppTab.SETTINGS,
+        showPrivacy = false,
+        showStylishText = false,
+        settingsFocusSection = section,
+      )
+    }
+  }
+
+  fun consumeSettingsFocus() {
+    _uiState.update { it.copy(settingsFocusSection = null) }
   }
 
   fun openPrivacy() {
-    _uiState.update { it.copy(showPrivacy = true) }
+    _uiState.update { it.copy(showPrivacy = true, showStylishText = false) }
   }
 
   fun closePrivacy() {
     _uiState.update { it.copy(showPrivacy = false) }
+  }
+
+  fun openStylishText() {
+    _uiState.update { it.copy(showStylishText = true, showPrivacy = false) }
+  }
+
+  fun closeStylishText() {
+    _uiState.update { it.copy(showStylishText = false) }
   }
 
   fun setDefaultLanguage(language: KeyboardLanguage) {
@@ -129,8 +166,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch { repository.setDefaultInputMode(mode) }
   }
 
+  fun setRememberLastLayout(enabled: Boolean) {
+    viewModelScope.launch { repository.setRememberLastLayout(enabled) }
+  }
+
   fun setHapticFeedbackEnabled(enabled: Boolean) {
     viewModelScope.launch { repository.setHapticFeedbackEnabled(enabled) }
+  }
+
+  fun setVibrationIntensity(intensity: VibrationIntensity) {
+    viewModelScope.launch { repository.setVibrationIntensity(intensity) }
+  }
+
+  fun setKeypressSoundEnabled(enabled: Boolean) {
+    viewModelScope.launch { repository.setKeypressSoundEnabled(enabled) }
   }
 
   fun setKeypressEffectsEnabled(enabled: Boolean) {
@@ -147,6 +196,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
   fun setShowToolbar(show: Boolean) {
     viewModelScope.launch { repository.setShowToolbar(show) }
+  }
+
+  fun setShowNumberRow(show: Boolean) {
+    viewModelScope.launch { repository.setShowNumberRow(show) }
+  }
+
+  fun setShowSecondaryLabels(show: Boolean) {
+    viewModelScope.launch { repository.setShowSecondaryLabels(show) }
+  }
+
+  fun setLongPressSecondaryEnabled(enabled: Boolean) {
+    viewModelScope.launch { repository.setLongPressSecondaryEnabled(enabled) }
   }
 
   fun setShowVoiceShortcut(show: Boolean) {
@@ -169,8 +230,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch { repository.setHeightPreset(preset) }
   }
 
+  fun setCustomHeightOffsetDp(offsetDp: Int) {
+    viewModelScope.launch { repository.setCustomHeightOffsetDp(offsetDp) }
+  }
+
   fun setLongPressDurationMs(ms: Int) {
     viewModelScope.launch { repository.setLongPressDurationMs(ms) }
+  }
+
+  fun setLargeKeyLabels(enabled: Boolean) {
+    viewModelScope.launch { repository.setLargeKeyLabels(enabled) }
+  }
+
+  fun setHighContrastMode(enabled: Boolean) {
+    viewModelScope.launch { repository.setHighContrastMode(enabled) }
+  }
+
+  fun setSimplifiedAppearance(enabled: Boolean) {
+    viewModelScope.launch { repository.setSimplifiedAppearance(enabled) }
   }
 
   fun setClipboardRetentionLimit(limit: Int) {
@@ -179,6 +256,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
   fun setThemeMode(mode: ThemeMode) {
     viewModelScope.launch { repository.setThemeMode(mode) }
+  }
+
+  // ---- Separate Safe Resets ----
+  fun resetTypingPreferences() {
+    viewModelScope.launch { repository.resetTypingPreferences() }
+  }
+
+  fun resetLanguagePreferences() {
+    viewModelScope.launch { repository.resetLanguagePreferences() }
+  }
+
+  fun resetAccessibilityPreferences() {
+    viewModelScope.launch { repository.resetAccessibilityPreferences() }
+  }
+
+  fun resetAllSettings() {
+    viewModelScope.launch { repository.resetAllSettings() }
+  }
+
+  // ---- Emoji History ----
+  fun clearEmojiHistory() {
+    viewModelScope.launch { emojiHistoryManager.clearHistory() }
   }
 
   // ---- Quick Text Shortcuts ----
@@ -199,7 +298,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch { quickTextManager.clearAll() }
   }
 
-  // ---- Smart Clipboard ----
+  // ---- Smart Clipboard & Plain Copy ----
+  fun copyPlainText(text: String) {
+    val cm = getApplication<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    cm?.setPrimaryClip(ClipData.newPlainText("Yaka Text", text))
+  }
+
   fun saveCurrentClipboard() {
     viewModelScope.launch {
       val saved = clipboardManager.saveCurrentClipboard(_uiState.value.settings.clipboardRetentionLimit)

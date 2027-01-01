@@ -17,6 +17,7 @@ import com.example.settings.ThemeMode
 import com.example.ui.AppTab
 import com.example.ui.MainViewModel
 import com.example.ui.YakaAppRoot
+import com.example.ui.screens.SettingsActions
 import com.example.ui.screens.ThemeStudioActions
 import com.example.ui.theme.YakaTheme
 
@@ -49,31 +50,64 @@ class MainActivity : ComponentActivity() {
           onSelectTab = viewModel::selectTab,
           onEnableKeyboard = { ImeStatusHelper.openInputMethodSettings(this) },
           onSelectDefaultKeyboard = { ImeStatusHelper.showKeyboardPicker(this) },
-          onSelectDefaultInputMode = viewModel::setDefaultInputMode,
-          onSelectThemeMode = viewModel::setThemeMode,
-          onSelectHeightPreset = viewModel::setHeightPreset,
-          onToggleVibration = viewModel::setHapticFeedbackEnabled,
-          onToggleKeypressEffects = viewModel::setKeypressEffectsEnabled,
-          onToggleDoubleSpacePeriod = viewModel::setDoubleSpacePeriodEnabled,
-          onToggleSuggestionBar = viewModel::setShowSuggestionBar,
-          onToggleToolbar = viewModel::setShowToolbar,
-          onToggleVoiceShortcut = viewModel::setShowVoiceShortcut,
-          onToggleEmojiShortcut = viewModel::setShowEmojiShortcut,
-          onToggleCalculatorShortcut = viewModel::setShowCalculatorShortcut,
-          onToggleAutoCap = viewModel::setAutoCapitalizationEnabled,
-          onSelectLongPressMs = viewModel::setLongPressDurationMs,
-          onSelectClipboardRetention = viewModel::setClipboardRetentionLimit,
+          onOpenSettingsSection = viewModel::openSettingsSection,
+          onConsumeSettingsFocus = viewModel::consumeSettingsFocus,
           onSaveShortcut = { t, e, id -> viewModel.saveShortcut(t, e, id) },
           onDeleteShortcut = viewModel::deleteShortcut,
-          onClearShortcuts = viewModel::clearAllShortcuts,
           onSaveCurrentClipboard = viewModel::saveCurrentClipboard,
           onCopyClip = viewModel::copyClipboardItem,
           onTogglePinClip = viewModel::togglePinClipboardItem,
           onDeleteClip = viewModel::deleteClipboardItem,
           onClearClipboard = viewModel::clearClipboardHistory,
+          onClearShortcuts = viewModel::clearAllShortcuts,
+          onClearEmojiHistory = viewModel::clearEmojiHistory,
           onVoicePermissionResult = viewModel::refreshVoiceStatus,
           onOpenPrivacy = viewModel::openPrivacy,
           onClosePrivacy = viewModel::closePrivacy,
+          onOpenStylishText = viewModel::openStylishText,
+          onCloseStylishText = viewModel::closeStylishText,
+          onCopyPlainText = viewModel::copyPlainText,
+          onShareText = ::sharePlainText,
+          settingsActions =
+            SettingsActions(
+              onSelectDefaultInputMode = viewModel::setDefaultInputMode,
+              onToggleRememberLastLayout = viewModel::setRememberLastLayout,
+              onSelectThemeMode = viewModel::setThemeMode,
+              onSelectHeightPreset = viewModel::setHeightPreset,
+              onChangeCustomHeightOffset = viewModel::setCustomHeightOffsetDp,
+              onToggleVibration = viewModel::setHapticFeedbackEnabled,
+              onSelectVibrationIntensity = viewModel::setVibrationIntensity,
+              onToggleKeypressSound = viewModel::setKeypressSoundEnabled,
+              onToggleKeypressEffects = viewModel::setKeypressEffectsEnabled,
+              onToggleDoubleSpacePeriod = viewModel::setDoubleSpacePeriodEnabled,
+              onToggleSuggestionBar = viewModel::setShowSuggestionBar,
+              onToggleToolbar = viewModel::setShowToolbar,
+              onToggleNumberRow = viewModel::setShowNumberRow,
+              onToggleSecondaryLabels = viewModel::setShowSecondaryLabels,
+              onToggleLongPressSecondary = viewModel::setLongPressSecondaryEnabled,
+              onToggleVoiceShortcut = viewModel::setShowVoiceShortcut,
+              onToggleEmojiShortcut = viewModel::setShowEmojiShortcut,
+              onToggleCalculatorShortcut = viewModel::setShowCalculatorShortcut,
+              onToggleAutoCap = viewModel::setAutoCapitalizationEnabled,
+              onSelectLongPressMs = viewModel::setLongPressDurationMs,
+              onToggleLargeKeyLabels = viewModel::setLargeKeyLabels,
+              onToggleHighContrast = viewModel::setHighContrastMode,
+              onToggleGlobalReducedEffects = viewModel::setGlobalReducedEffects,
+              onToggleSimplifiedAppearance = viewModel::setSimplifiedAppearance,
+              onSelectClipboardRetention = viewModel::setClipboardRetentionLimit,
+              onOpenThemeStudio = { viewModel.selectTab(AppTab.THEMES) },
+              onOpenStylishText = viewModel::openStylishText,
+              onOpenTools = { viewModel.selectTab(AppTab.TOOLS) },
+              onOpenPrivacy = viewModel::openPrivacy,
+              onClearClipboard = viewModel::clearClipboardHistory,
+              onClearShortcuts = viewModel::clearAllShortcuts,
+              onClearEmojiHistory = viewModel::clearEmojiHistory,
+              onResetTypingPreferences = viewModel::resetTypingPreferences,
+              onResetLanguagePreferences = viewModel::resetLanguagePreferences,
+              onResetAccessibilityPreferences = viewModel::resetAccessibilityPreferences,
+              onResetThemeToDefault = viewModel::resetThemeToDefault,
+              onResetAllSettings = viewModel::resetAllSettings,
+            ),
           themeStudioActions =
             ThemeStudioActions(
               onApplyTheme = viewModel::applyTheme,
@@ -112,6 +146,16 @@ class MainActivity : ComponentActivity() {
       viewModel.refreshImeStatus()
       viewModel.refreshVoiceStatus()
     }
+  }
+
+  private fun sharePlainText(text: String) {
+    if (text.isEmpty()) return
+    val sendIntent =
+      Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+      }
+    runCatching { startActivity(Intent.createChooser(sendIntent, "Share stylish text")) }
   }
 
   private fun handleOpenTabIntent(intent: Intent?) {

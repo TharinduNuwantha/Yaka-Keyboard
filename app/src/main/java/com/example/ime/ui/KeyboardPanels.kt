@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -64,6 +65,7 @@ import com.example.ime.KeyboardPanel
 import com.example.ime.KeyboardUiState
 import com.example.settings.KeyboardInputMode
 import com.example.tools.ClipboardItem
+import com.example.tools.StylishTextEngine
 import com.example.tools.TextShortcut
 import com.example.tools.VoiceStatus
 import com.example.ui.theme.SinhalaSafeFamily
@@ -176,6 +178,14 @@ fun ToolsDrawerPanel(
         onClick = { onOpenPanel(KeyboardPanel.CLIPBOARD) },
         modifier = Modifier.weight(1f),
         testTag = "tool_clipboard",
+      )
+      ToolGridTile(
+        icon = Icons.Rounded.TextFields,
+        label = "Stylish Text",
+        enabled = !state.isSecureField,
+        onClick = { onOpenPanel(KeyboardPanel.STYLISH_TEXT) },
+        modifier = Modifier.weight(1f),
+        testTag = "tool_stylish_text",
       )
       ToolGridTile(
         icon = Icons.Rounded.Apps,
@@ -969,6 +979,75 @@ private fun PanelHeader(title: String, onClose: () -> Unit) {
         tint = palette.textSecondary,
         modifier = Modifier.size(18.dp),
       )
+    }
+  }
+}
+
+@Composable
+fun StylishTextPanel(
+  sourceWord: String,
+  onInsertStyled: (String) -> Unit,
+  onClose: () -> Unit,
+) {
+  val palette = YakaThemeTokens.palette
+  val previewInput = sourceWord.ifBlank { "Yaka" }
+  val hasSinhala = remember(previewInput) { StylishTextEngine.containsSinhala(previewInput) }
+  val items = remember(previewInput) { StylishTextEngine.generateAll(previewInput) }
+
+  Column(
+    modifier = Modifier.fillMaxWidth().height(252.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    PanelHeader(title = "Stylish Text (Unicode) • \"$previewInput\"", onClose = onClose)
+    if (hasSinhala) {
+      Text(
+        text = "Sinhala characters stay unchanged; decorative Unicode styles apply to English letters only.",
+        color = palette.textTertiary,
+        fontSize = 10.sp,
+        lineHeight = 14.sp,
+      )
+    }
+    LazyColumn(
+      modifier = Modifier.fillMaxWidth().weight(1f),
+      verticalArrangement = Arrangement.spacedBy(5.dp),
+      contentPadding = PaddingValues(vertical = 2.dp),
+    ) {
+      items(items) { preview ->
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(RoundedCornerShape(10.dp))
+              .background(palette.keyCapNormal)
+              .border(0.75.dp, palette.keyCapBorder, RoundedCornerShape(10.dp))
+              .clickable { onInsertStyled(preview.text) }
+              .padding(horizontal = 12.dp, vertical = 9.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = preview.text,
+              color = palette.textPrimary,
+              fontSize = 15.sp,
+              lineHeight = 20.sp,
+              fontFamily = SinhalaSafeFamily,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = preview.style.displayName,
+              color = palette.textTertiary,
+              fontSize = 10.sp,
+            )
+          }
+          Text(
+            text = "Insert",
+            color = palette.accent,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+          )
+        }
+      }
     }
   }
 }

@@ -31,12 +31,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.settings.KeyboardHeightPreset
-import com.example.settings.KeyboardInputMode
-import com.example.settings.ThemeMode
 import com.example.ui.screens.PrivacyScreen
+import com.example.ui.screens.SettingsActions
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SettingsSection
 import com.example.ui.screens.SetupScreen
+import com.example.ui.screens.StylishTextScreen
 import com.example.ui.screens.TestScreen
 import com.example.ui.screens.ThemeStudioActions
 import com.example.ui.screens.ThemeStudioScreen
@@ -49,34 +49,29 @@ fun YakaAppRoot(
   onSelectTab: (AppTab) -> Unit,
   onEnableKeyboard: () -> Unit,
   onSelectDefaultKeyboard: () -> Unit,
-  onSelectDefaultInputMode: (KeyboardInputMode) -> Unit,
-  onSelectThemeMode: (ThemeMode) -> Unit,
-  onSelectHeightPreset: (KeyboardHeightPreset) -> Unit,
-  onToggleVibration: (Boolean) -> Unit,
-  onToggleKeypressEffects: (Boolean) -> Unit,
-  onToggleDoubleSpacePeriod: (Boolean) -> Unit,
-  onToggleSuggestionBar: (Boolean) -> Unit,
-  onToggleToolbar: (Boolean) -> Unit,
-  onToggleVoiceShortcut: (Boolean) -> Unit,
-  onToggleEmojiShortcut: (Boolean) -> Unit,
-  onToggleCalculatorShortcut: (Boolean) -> Unit,
-  onToggleAutoCap: (Boolean) -> Unit,
-  onSelectLongPressMs: (Int) -> Unit,
-  onSelectClipboardRetention: (Int) -> Unit,
+  onOpenSettingsSection: (SettingsSection?) -> Unit,
+  onConsumeSettingsFocus: () -> Unit,
   onSaveShortcut: (String, String, String?) -> Unit,
   onDeleteShortcut: (String) -> Unit,
-  onClearShortcuts: () -> Unit,
   onSaveCurrentClipboard: () -> Unit,
   onCopyClip: (String) -> Unit,
   onTogglePinClip: (String) -> Unit,
   onDeleteClip: (String) -> Unit,
   onClearClipboard: () -> Unit,
+  onClearShortcuts: () -> Unit,
+  onClearEmojiHistory: () -> Unit,
   onVoicePermissionResult: () -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
+  onOpenStylishText: () -> Unit,
+  onCloseStylishText: () -> Unit,
+  onCopyPlainText: (String) -> Unit,
+  onShareText: (String) -> Unit,
+  settingsActions: SettingsActions,
   themeStudioActions: ThemeStudioActions,
 ) {
   val palette = YakaThemeTokens.palette
+  val hideChrome = state.showPrivacy || state.showStylishText
   val navItems =
     listOf(
       Triple(AppTab.SETUP, R.string.nav_setup, Icons.Rounded.VerifiedUser to Icons.Outlined.VerifiedUser),
@@ -92,29 +87,31 @@ fun YakaAppRoot(
     if (useRail) {
       Scaffold(containerColor = palette.background) { innerPadding ->
         Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-          NavigationRail(containerColor = palette.surfaceLow) {
-            navItems.forEach { (tab, labelRes, icons) ->
-              val selected = state.selectedTab == tab
-              NavigationRailItem(
-                selected = selected,
-                onClick = { onSelectTab(tab) },
-                icon = {
-                  Icon(
-                    imageVector = if (selected) icons.first else icons.second,
-                    contentDescription = stringResource(labelRes),
-                  )
-                },
-                label = { Text(stringResource(labelRes)) },
-                colors =
-                  NavigationRailItemDefaults.colors(
-                    selectedIconColor = palette.accent,
-                    selectedTextColor = palette.accent,
-                    indicatorColor = palette.accentContainer,
-                    unselectedIconColor = palette.textSecondary,
-                    unselectedTextColor = palette.textSecondary,
-                  ),
-                modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
-              )
+          if (!hideChrome) {
+            NavigationRail(containerColor = palette.surfaceLow) {
+              navItems.forEach { (tab, labelRes, icons) ->
+                val selected = state.selectedTab == tab
+                NavigationRailItem(
+                  selected = selected,
+                  onClick = { onSelectTab(tab) },
+                  icon = {
+                    Icon(
+                      imageVector = if (selected) icons.first else icons.second,
+                      contentDescription = stringResource(labelRes),
+                    )
+                  },
+                  label = { Text(stringResource(labelRes)) },
+                  colors =
+                    NavigationRailItemDefaults.colors(
+                      selectedIconColor = palette.accent,
+                      selectedTextColor = palette.accent,
+                      indicatorColor = palette.accentContainer,
+                      unselectedIconColor = palette.textSecondary,
+                      unselectedTextColor = palette.textSecondary,
+                    ),
+                  modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
+                )
+              }
             }
           }
           AppTabContent(
@@ -122,33 +119,26 @@ fun YakaAppRoot(
             onEnableKeyboard = onEnableKeyboard,
             onSelectDefaultKeyboard = onSelectDefaultKeyboard,
             onOpenTest = { onSelectTab(AppTab.TEST) },
-            onOpenTools = { onSelectTab(AppTab.TOOLS) },
-            onOpenSettings = { onSelectTab(AppTab.SETTINGS) },
-            onSelectDefaultInputMode = onSelectDefaultInputMode,
-            onSelectThemeMode = onSelectThemeMode,
-            onSelectHeightPreset = onSelectHeightPreset,
-            onToggleVibration = onToggleVibration,
-            onToggleKeypressEffects = onToggleKeypressEffects,
-            onToggleDoubleSpacePeriod = onToggleDoubleSpacePeriod,
-            onToggleSuggestionBar = onToggleSuggestionBar,
-            onToggleToolbar = onToggleToolbar,
-            onToggleVoiceShortcut = onToggleVoiceShortcut,
-            onToggleEmojiShortcut = onToggleEmojiShortcut,
-            onToggleCalculatorShortcut = onToggleCalculatorShortcut,
-            onToggleAutoCap = onToggleAutoCap,
-            onSelectLongPressMs = onSelectLongPressMs,
-            onSelectClipboardRetention = onSelectClipboardRetention,
+            onOpenThemeStudio = { onSelectTab(AppTab.THEMES) },
+            onOpenStylishText = onOpenStylishText,
+            onCloseStylishText = onCloseStylishText,
+            onOpenSettingsSection = onOpenSettingsSection,
+            onConsumeSettingsFocus = onConsumeSettingsFocus,
             onSaveShortcut = onSaveShortcut,
             onDeleteShortcut = onDeleteShortcut,
-            onClearShortcuts = onClearShortcuts,
             onSaveCurrentClipboard = onSaveCurrentClipboard,
             onCopyClip = onCopyClip,
             onTogglePinClip = onTogglePinClip,
             onDeleteClip = onDeleteClip,
             onClearClipboard = onClearClipboard,
+            onClearShortcuts = onClearShortcuts,
+            onClearEmojiHistory = onClearEmojiHistory,
             onVoicePermissionResult = onVoicePermissionResult,
             onOpenPrivacy = onOpenPrivacy,
             onClosePrivacy = onClosePrivacy,
+            onCopyPlainText = onCopyPlainText,
+            onShareText = onShareText,
+            settingsActions = settingsActions,
             themeStudioActions = themeStudioActions,
             modifier = Modifier.weight(1f),
           )
@@ -158,7 +148,7 @@ fun YakaAppRoot(
       Scaffold(
         containerColor = palette.background,
         bottomBar = {
-          if (!state.showPrivacy) {
+          if (!hideChrome) {
             NavigationBar(containerColor = palette.surfaceLow) {
               navItems.forEach { (tab, labelRes, icons) ->
                 val selected = state.selectedTab == tab
@@ -192,33 +182,26 @@ fun YakaAppRoot(
           onEnableKeyboard = onEnableKeyboard,
           onSelectDefaultKeyboard = onSelectDefaultKeyboard,
           onOpenTest = { onSelectTab(AppTab.TEST) },
-          onOpenTools = { onSelectTab(AppTab.TOOLS) },
-          onOpenSettings = { onSelectTab(AppTab.SETTINGS) },
-          onSelectDefaultInputMode = onSelectDefaultInputMode,
-          onSelectThemeMode = onSelectThemeMode,
-          onSelectHeightPreset = onSelectHeightPreset,
-          onToggleVibration = onToggleVibration,
-          onToggleKeypressEffects = onToggleKeypressEffects,
-          onToggleDoubleSpacePeriod = onToggleDoubleSpacePeriod,
-          onToggleSuggestionBar = onToggleSuggestionBar,
-          onToggleToolbar = onToggleToolbar,
-          onToggleVoiceShortcut = onToggleVoiceShortcut,
-          onToggleEmojiShortcut = onToggleEmojiShortcut,
-          onToggleCalculatorShortcut = onToggleCalculatorShortcut,
-          onToggleAutoCap = onToggleAutoCap,
-          onSelectLongPressMs = onSelectLongPressMs,
-          onSelectClipboardRetention = onSelectClipboardRetention,
+          onOpenThemeStudio = { onSelectTab(AppTab.THEMES) },
+          onOpenStylishText = onOpenStylishText,
+          onCloseStylishText = onCloseStylishText,
+          onOpenSettingsSection = onOpenSettingsSection,
+          onConsumeSettingsFocus = onConsumeSettingsFocus,
           onSaveShortcut = onSaveShortcut,
           onDeleteShortcut = onDeleteShortcut,
-          onClearShortcuts = onClearShortcuts,
           onSaveCurrentClipboard = onSaveCurrentClipboard,
           onCopyClip = onCopyClip,
           onTogglePinClip = onTogglePinClip,
           onDeleteClip = onDeleteClip,
           onClearClipboard = onClearClipboard,
+          onClearShortcuts = onClearShortcuts,
+          onClearEmojiHistory = onClearEmojiHistory,
           onVoicePermissionResult = onVoicePermissionResult,
           onOpenPrivacy = onOpenPrivacy,
           onClosePrivacy = onClosePrivacy,
+          onCopyPlainText = onCopyPlainText,
+          onShareText = onShareText,
+          settingsActions = settingsActions,
           themeStudioActions = themeStudioActions,
           modifier = Modifier.fillMaxSize().padding(innerPadding),
         )
@@ -233,103 +216,105 @@ private fun AppTabContent(
   onEnableKeyboard: () -> Unit,
   onSelectDefaultKeyboard: () -> Unit,
   onOpenTest: () -> Unit,
-  onOpenTools: () -> Unit,
-  onOpenSettings: () -> Unit,
-  onSelectDefaultInputMode: (KeyboardInputMode) -> Unit,
-  onSelectThemeMode: (ThemeMode) -> Unit,
-  onSelectHeightPreset: (KeyboardHeightPreset) -> Unit,
-  onToggleVibration: (Boolean) -> Unit,
-  onToggleKeypressEffects: (Boolean) -> Unit,
-  onToggleDoubleSpacePeriod: (Boolean) -> Unit,
-  onToggleSuggestionBar: (Boolean) -> Unit,
-  onToggleToolbar: (Boolean) -> Unit,
-  onToggleVoiceShortcut: (Boolean) -> Unit,
-  onToggleEmojiShortcut: (Boolean) -> Unit,
-  onToggleCalculatorShortcut: (Boolean) -> Unit,
-  onToggleAutoCap: (Boolean) -> Unit,
-  onSelectLongPressMs: (Int) -> Unit,
-  onSelectClipboardRetention: (Int) -> Unit,
+  onOpenThemeStudio: () -> Unit,
+  onOpenStylishText: () -> Unit,
+  onCloseStylishText: () -> Unit,
+  onOpenSettingsSection: (SettingsSection?) -> Unit,
+  onConsumeSettingsFocus: () -> Unit,
   onSaveShortcut: (String, String, String?) -> Unit,
   onDeleteShortcut: (String) -> Unit,
-  onClearShortcuts: () -> Unit,
   onSaveCurrentClipboard: () -> Unit,
   onCopyClip: (String) -> Unit,
   onTogglePinClip: (String) -> Unit,
   onDeleteClip: (String) -> Unit,
   onClearClipboard: () -> Unit,
+  onClearShortcuts: () -> Unit,
+  onClearEmojiHistory: () -> Unit,
   onVoicePermissionResult: () -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
+  onCopyPlainText: (String) -> Unit,
+  onShareText: (String) -> Unit,
+  settingsActions: SettingsActions,
   themeStudioActions: ThemeStudioActions,
   modifier: Modifier = Modifier,
 ) {
-  if (state.showPrivacy) {
-    PrivacyScreen(onBack = onClosePrivacy, modifier = modifier)
-  } else {
-    when (state.selectedTab) {
-      AppTab.SETUP ->
-        SetupScreen(
-          status = state.setupStatus,
-          onEnableKeyboard = onEnableKeyboard,
-          onSelectDefault = onSelectDefaultKeyboard,
-          onOpenTest = onOpenTest,
-          onOpenSettings = onOpenSettings,
-          modifier = modifier,
-        )
-      AppTab.THEMES ->
-        ThemeStudioScreen(
-          themePrefs = state.themePrefs,
-          previewBitmap = state.themePreviewBitmap,
-          feedback = state.themeFeedback,
-          actions = themeStudioActions,
-          modifier = modifier,
-        )
-      AppTab.TEST ->
-        TestScreen(
-          status = state.setupStatus,
-          onPickKeyboard = onSelectDefaultKeyboard,
-          modifier = modifier,
-        )
-      AppTab.TOOLS ->
-        ToolsScreen(
-          shortcuts = state.shortcuts,
-          clipboardItems = state.clipboardItems,
-          clipboardFeedback = state.clipboardFeedback,
-          hasMicPermission = state.hasMicPermission,
-          hasSpeechService = state.hasSpeechService,
-          onSaveShortcut = onSaveShortcut,
-          onDeleteShortcut = onDeleteShortcut,
-          onSaveCurrentClipboard = onSaveCurrentClipboard,
-          onCopyClip = onCopyClip,
-          onTogglePinClip = onTogglePinClip,
-          onDeleteClip = onDeleteClip,
-          onClearClipboard = onClearClipboard,
-          onVoicePermissionResult = onVoicePermissionResult,
-          modifier = modifier,
-        )
-      AppTab.SETTINGS ->
-        SettingsScreen(
-          settings = state.settings,
-          onSelectDefaultInputMode = onSelectDefaultInputMode,
-          onSelectThemeMode = onSelectThemeMode,
-          onSelectHeightPreset = onSelectHeightPreset,
-          onToggleVibration = onToggleVibration,
-          onToggleKeypressEffects = onToggleKeypressEffects,
-          onToggleDoubleSpacePeriod = onToggleDoubleSpacePeriod,
-          onToggleSuggestionBar = onToggleSuggestionBar,
-          onToggleToolbar = onToggleToolbar,
-          onToggleVoiceShortcut = onToggleVoiceShortcut,
-          onToggleEmojiShortcut = onToggleEmojiShortcut,
-          onToggleCalculatorShortcut = onToggleCalculatorShortcut,
-          onToggleAutoCap = onToggleAutoCap,
-          onSelectLongPressMs = onSelectLongPressMs,
-          onSelectClipboardRetention = onSelectClipboardRetention,
-          onOpenTools = onOpenTools,
-          onClearClipboard = onClearClipboard,
-          onClearShortcuts = onClearShortcuts,
-          onOpenPrivacy = onOpenPrivacy,
-          modifier = modifier,
-        )
-    }
+  when {
+    state.showPrivacy ->
+      PrivacyScreen(
+        hasMicPermission = state.hasMicPermission,
+        clipboardRetentionLimit = state.settings.clipboardRetentionLimit,
+        onClearClipboard = onClearClipboard,
+        onClearShortcuts = onClearShortcuts,
+        onClearEmojiHistory = onClearEmojiHistory,
+        onBack = onClosePrivacy,
+        modifier = modifier,
+      )
+    state.showStylishText ->
+      StylishTextScreen(
+        onBack = onCloseStylishText,
+        onCopyText = onCopyPlainText,
+        onShareText = onShareText,
+        modifier = modifier,
+      )
+    else ->
+      when (state.selectedTab) {
+        AppTab.SETUP ->
+          SetupScreen(
+            status = state.setupStatus,
+            settings = state.settings,
+            activeTheme = state.themePrefs.activeTheme,
+            onEnableKeyboard = onEnableKeyboard,
+            onSelectDefault = onSelectDefaultKeyboard,
+            onOpenTest = onOpenTest,
+            onOpenThemeStudio = onOpenThemeStudio,
+            onOpenStylishText = onOpenStylishText,
+            onOpenSettingsSection = onOpenSettingsSection,
+            onOpenPrivacy = onOpenPrivacy,
+            modifier = modifier,
+          )
+        AppTab.THEMES ->
+          ThemeStudioScreen(
+            themePrefs = state.themePrefs,
+            previewBitmap = state.themePreviewBitmap,
+            feedback = state.themeFeedback,
+            actions = themeStudioActions,
+            modifier = modifier,
+          )
+        AppTab.TEST ->
+          TestScreen(
+            status = state.setupStatus,
+            onPickKeyboard = onSelectDefaultKeyboard,
+            modifier = modifier,
+          )
+        AppTab.TOOLS ->
+          ToolsScreen(
+            shortcuts = state.shortcuts,
+            clipboardItems = state.clipboardItems,
+            clipboardFeedback = state.clipboardFeedback,
+            hasMicPermission = state.hasMicPermission,
+            hasSpeechService = state.hasSpeechService,
+            onSaveShortcut = onSaveShortcut,
+            onDeleteShortcut = onDeleteShortcut,
+            onSaveCurrentClipboard = onSaveCurrentClipboard,
+            onCopyClip = onCopyClip,
+            onTogglePinClip = onTogglePinClip,
+            onDeleteClip = onDeleteClip,
+            onClearClipboard = onClearClipboard,
+            onVoicePermissionResult = onVoicePermissionResult,
+            onOpenStylishText = onOpenStylishText,
+            modifier = modifier,
+          )
+        AppTab.SETTINGS ->
+          SettingsScreen(
+            settings = state.settings,
+            activeTheme = state.themePrefs.activeTheme,
+            globalReducedEffects = state.themePrefs.globalReducedEffects,
+            focusSection = state.settingsFocusSection,
+            onFocusConsumed = onConsumeSettingsFocus,
+            actions = settingsActions,
+            modifier = modifier,
+          )
+      }
   }
 }

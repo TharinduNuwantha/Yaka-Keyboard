@@ -5,6 +5,7 @@ import com.example.settings.KeyboardHeightPreset
 import com.example.settings.KeyboardInputMode
 import com.example.settings.KeyboardLanguage
 import com.example.settings.ThemeMode
+import com.example.settings.VibrationIntensity
 import com.example.themes.BuiltInThemes
 import com.example.themes.KeyboardThemeConfig
 import com.example.tools.ClipboardItem
@@ -38,6 +39,7 @@ enum class KeyboardPanel {
   CLIPBOARD,
   APP_SEARCH,
   VOICE,
+  STYLISH_TEXT,
 }
 
 enum class ShiftState {
@@ -59,16 +61,26 @@ data class KeyboardUiState(
   val inputMode: KeyboardInputMode = KeyboardInputMode.SINHALA_PHONETIC,
   val preferredInputMode: KeyboardInputMode = KeyboardInputMode.SINHALA_PHONETIC,
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
+  val rememberLastLayout: Boolean = true,
   val heightPreset: KeyboardHeightPreset = KeyboardHeightPreset.NORMAL,
+  val customHeightOffsetDp: Int = 0,
   val keypressEffectsEnabled: Boolean = true,
+  val vibrationIntensity: VibrationIntensity = VibrationIntensity.MEDIUM,
+  val keypressSoundEnabled: Boolean = false,
   val longPressDurationMs: Int = 380,
   val doubleSpacePeriodEnabled: Boolean = true,
   val showSuggestionBar: Boolean = true,
   val showToolbar: Boolean = true,
+  val showNumberRow: Boolean = false,
+  val showSecondaryLabels: Boolean = true,
+  val longPressSecondaryEnabled: Boolean = true,
   val showVoiceShortcut: Boolean = true,
   val showEmojiShortcut: Boolean = true,
   val showCalculatorShortcut: Boolean = true,
   val autoCapitalizationEnabled: Boolean = false,
+  val largeKeyLabels: Boolean = false,
+  val highContrastMode: Boolean = false,
+  val simplifiedAppearance: Boolean = false,
   val fieldMode: InputFieldMode = InputFieldMode.TEXT,
   val layout: KeyboardLayout = KeyboardLayout.LETTERS,
   val activePanel: KeyboardPanel = KeyboardPanel.NONE,
@@ -95,6 +107,7 @@ data class KeyboardUiState(
   val activeTheme: KeyboardThemeConfig = BuiltInThemes.yakaObsidian,
   val backgroundBitmap: Bitmap? = null,
   val isKeyboardVisible: Boolean = true,
+  val stylishSourceWord: String = "Yaka",
 ) {
   /** Backward-compatible view of the active language. */
   val language: KeyboardLanguage

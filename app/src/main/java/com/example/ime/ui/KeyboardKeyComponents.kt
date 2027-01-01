@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -674,6 +675,13 @@ fun SuggestionStrip(
                 active = state.activePanel == KeyboardPanel.QUICK_TEXT,
                 onClick = { onOpenPanel(KeyboardPanel.QUICK_TEXT) },
                 testTag = "toolbar_quick_text",
+              )
+              ToolbarIconButton(
+                icon = Icons.Rounded.TextFields,
+                contentDescription = "Stylish text",
+                active = state.activePanel == KeyboardPanel.STYLISH_TEXT,
+                onClick = { onOpenPanel(KeyboardPanel.STYLISH_TEXT) },
+                testTag = "toolbar_stylish_text",
               )
               ToolbarIconButton(
                 icon = Icons.Rounded.Apps,

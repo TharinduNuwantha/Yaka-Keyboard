@@ -66,6 +66,14 @@ class EmojiHistoryManager(private val context: Context) {
     }
   }
 
+  suspend fun clearHistory() {
+    context.yakaSettingsDataStore.edit { prefs ->
+      prefs.remove(Keys.RECENT_JSON)
+      prefs.remove(Keys.COUNTS_JSON)
+      prefs.remove(Keys.FAVORITES_JSON)
+    }
+  }
+
   companion object {
     private const val MAX_RECENT = 24
     private const val MAX_FAVORITES = 32

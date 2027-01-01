@@ -106,12 +106,66 @@ fun KeyboardRootView(
   onVoiceCancel: () -> Unit,
   onVoiceSetLocale: (String) -> Unit,
   onVoiceInsert: (String) -> Unit,
+  onInsertStyledText: (String) -> Unit = {},
   onSwitchIme: () -> Unit,
   onOpenSettings: () -> Unit,
   onHideKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val theme = state.activeTheme
+  val baseTheme = state.activeTheme
+  val theme =
+    remember(baseTheme, state.highContrastMode, state.simplifiedAppearance) {
+      var t = baseTheme
+      if (state.simplifiedAppearance) {
+        t = t.copy(
+          keyShadowIntensity = 0f,
+          keyOpacity = 1f,
+          reducedEffects = true,
+          rgbMode = RgbEffectMode.NONE,
+          liveMode = LiveBackgroundMode.NONE,
+          backgroundGradientEnd = null,
+        )
+      }
+      if (state.highContrastMode) {
+        t =
+          if (t.isDark) {
+            t.copy(
+              backgroundColor = 0xFF000000L,
+              backgroundGradientEnd = null,
+              keyBackgroundColor = 0xFF0B0B0DL,
+              keyPressedColor = 0xFF2B2B30L,
+              keyTextColor = 0xFFFFFFFFL,
+              keySecondaryTextColor = 0xFFFDE047L,
+              specialKeyColor = 0xFF141418L,
+              specialKeyTextColor = 0xFFFFFFFFL,
+              spacebarColor = 0xFF0B0B0DL,
+              accentColor = 0xFFFACC15L,
+              onAccentColor = 0xFF000000L,
+              keyBorderColor = 0xFFFFFFFFL,
+              keyBorderWidthDp = maxOf(t.keyBorderWidthDp, 1.4f),
+              keyOpacity = 1f,
+            )
+          } else {
+            t.copy(
+              backgroundColor = 0xFFFFFFFFL,
+              backgroundGradientEnd = null,
+              keyBackgroundColor = 0xFFFFFFFFL,
+              keyPressedColor = 0xFFE2E8F0L,
+              keyTextColor = 0xFF000000L,
+              keySecondaryTextColor = 0xFF1E3A8AL,
+              specialKeyColor = 0xFFE4E4E7L,
+              specialKeyTextColor = 0xFF000000L,
+              spacebarColor = 0xFFFFFFFFL,
+              accentColor = 0xFF000000L,
+              onAccentColor = 0xFFFFFFFFL,
+              keyBorderColor = 0xFF000000L,
+              keyBorderWidthDp = maxOf(t.keyBorderWidthDp, 1.4f),
+              keyOpacity = 1f,
+            )
+          }
+      }
+      t
+    }
   val activePalette = remember(theme) { theme.toYakaPalette() }
   val context = LocalContext.current
   val systemAnimEnabled = remember(context) { context.isSystemAnimationEnabled() }
@@ -136,8 +190,9 @@ fun KeyboardRootView(
   val effectPhase = rememberEffectPhase(enabled = animateRgb || animateLive, speed = effectSpeed)
   val cornerRadius = theme.keyCornerRadiusDp.coerceIn(2f, 20f).dp
   val borderWidth = theme.keyBorderWidthDp.coerceIn(0f, 3f).dp
-  val lipDepth = (theme.keyShadowIntensity.coerceIn(0f, 1f) * 3f).dp
+  val lipDepth = if (state.simplifiedAppearance) 0.dp else (theme.keyShadowIntensity.coerceIn(0f, 1f) * 3f).dp
   val hasRgbBorder = theme.rgbMode != RgbEffectMode.NONE
+  val effectiveEffectsEnabled = state.keypressEffectsEnabled && !state.simplifiedAppearance
 
   CompositionLocalProvider(LocalYakaPalette provides activePalette) {
     val palette = YakaThemeTokens.palette
@@ -148,7 +203,7 @@ fun KeyboardRootView(
     ) {
       KeyboardThemeBackdrop(
         theme = theme,
-        backgroundBitmap = state.backgroundBitmap,
+        backgroundBitmap = if (state.simplifiedAppearance) null else state.backgroundBitmap,
         isVisible = state.isKeyboardVisible,
         livePhase = effectPhase,
         modifier = Modifier.matchParentSize(),
@@ -161,7 +216,9 @@ fun KeyboardRootView(
           else -> 50
         }
       val keyHeight: Dp =
-        (baseHeight + state.heightPreset.heightOffsetDp + theme.keyHeightOffsetDp).coerceIn(40, 64).dp
+        (baseHeight + state.heightPreset.heightOffsetDp + state.customHeightOffsetDp + theme.keyHeightOffsetDp)
+          .coerceIn(40, 64)
+          .dp
       val rowGap: Dp = theme.rowGapDp.coerceIn(4f, 11f).dp
       val keyGap: Dp = theme.keySpacingDp.coerceIn(2f, 10f).dp
 
@@ -192,7 +249,7 @@ fun KeyboardRootView(
           cornerRadius = cornerRadius,
           borderWidth = borderWidth,
           lipDepth = lipDepth,
-          animateEffects = state.keypressEffectsEnabled,
+          animateEffects = effectiveEffectsEnabled,
           longPressDelayMs = state.longPressDurationMs.toLong(),
           onCharacter = onCharacter,
           onBackspace = onBackspace,
@@ -263,6 +320,12 @@ fun KeyboardRootView(
               onCancel = onVoiceCancel,
               onSetLocale = onVoiceSetLocale,
               onInsert = onVoiceInsert,
+              onClose = { onSetPanel(KeyboardPanel.NONE) },
+            )
+          KeyboardPanel.STYLISH_TEXT ->
+            StylishTextPanel(
+              sourceWord = state.stylishSourceWord,
+              onInsertStyled = onInsertStyledText,
               onClose = { onSetPanel(KeyboardPanel.NONE) },
             )
           KeyboardPanel.NONE ->
@@ -452,22 +515,47 @@ private fun WijesekaraLettersLayout(
       }
     }
 
+    // Optional dedicated Number Row
+    if (state.showNumberRow) {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
+        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").forEachIndexed { idx, digit ->
+          KeyCap(
+            label = digit,
+            onClick = { onPunctuation(digit) },
+            modifier = Modifier.weight(1f),
+            borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx / 10f),
+            borderWidth = borderWidth,
+            lipDepth = lipDepth,
+            cornerRadius = cornerRadius,
+            height = (compactHeight - 8.dp).coerceAtLeast(32.dp),
+            fontSize = if (state.largeKeyLabels) 17.sp else 14.sp,
+            animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
+            testTag = "numrow_$digit",
+          )
+        }
+      }
+    }
+
     // Row 1
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       val rowCount = WijesekaraLayout.row1.size.coerceAtLeast(1)
       WijesekaraLayout.row1.forEachIndexed { idx, wKey ->
         KeyCap(
           label = wKey.label(isShifted),
-          subtitle = wKey.secondaryLabel(isShifted),
+          subtitle = if (state.showSecondaryLabels && !state.simplifiedAppearance) wKey.secondaryLabel(isShifted) else null,
           onClick = { onWijesekaraKey(wKey) },
+          onLongClick =
+            if (state.longPressSecondaryEnabled) {
+              { onPunctuation(wKey.output(!isShifted)) }
+            } else null,
           modifier = Modifier.weight(1f),
           borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
           borderWidth = borderWidth,
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = compactHeight,
-          fontSize = 17.sp,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 20.sp else 17.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
           testTag = "wkey_${wKey.id}",
         )
       }
@@ -479,16 +567,20 @@ private fun WijesekaraLettersLayout(
       WijesekaraLayout.row2.forEachIndexed { idx, wKey ->
         KeyCap(
           label = wKey.label(isShifted),
-          subtitle = wKey.secondaryLabel(isShifted),
+          subtitle = if (state.showSecondaryLabels && !state.simplifiedAppearance) wKey.secondaryLabel(isShifted) else null,
           onClick = { onWijesekaraKey(wKey) },
+          onLongClick =
+            if (state.longPressSecondaryEnabled) {
+              { onPunctuation(wKey.output(!isShifted)) }
+            } else null,
           modifier = Modifier.weight(1f),
           borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
           borderWidth = borderWidth,
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = compactHeight,
-          fontSize = 17.sp,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 20.sp else 17.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
           testTag = "wkey_${wKey.id}",
         )
       }
@@ -534,16 +626,20 @@ private fun WijesekaraLettersLayout(
       WijesekaraLayout.row3.forEachIndexed { idx, wKey ->
         KeyCap(
           label = wKey.label(isShifted),
-          subtitle = wKey.secondaryLabel(isShifted),
+          subtitle = if (state.showSecondaryLabels && !state.simplifiedAppearance) wKey.secondaryLabel(isShifted) else null,
           onClick = { onWijesekaraKey(wKey) },
+          onLongClick =
+            if (state.longPressSecondaryEnabled) {
+              { onPunctuation(wKey.output(!isShifted)) }
+            } else null,
           modifier = Modifier.weight(1f),
           borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, (idx + 1f) / (row3Count + 2f)),
           borderWidth = borderWidth,
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = compactHeight,
-          fontSize = 17.sp,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 20.sp else 17.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
           testTag = "wkey_${wKey.id}",
         )
       }
@@ -614,21 +710,48 @@ private fun LettersLayout(
     modifier = Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 8.dp, bottom = 10.dp),
     verticalArrangement = Arrangement.spacedBy(rowGap),
   ) {
+    // Optional dedicated Number Row
+    if (state.showNumberRow) {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
+        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").forEachIndexed { idx, digit ->
+          KeyCap(
+            label = digit,
+            onClick = { onPunctuation(digit) },
+            modifier = Modifier.weight(1f),
+            borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx / 10f),
+            borderWidth = borderWidth,
+            lipDepth = lipDepth,
+            cornerRadius = cornerRadius,
+            height = (keyHeight - 10.dp).coerceAtLeast(34.dp),
+            fontSize = if (state.largeKeyLabels) 18.sp else 15.sp,
+            animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
+            testTag = "numrow_$digit",
+          )
+        }
+      }
+    }
+
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       val rowCount = KeyboardData.letterRow1.size.coerceAtLeast(1)
       KeyboardData.letterRow1.forEachIndexed { idx, letter ->
         val display = if (state.isUppercase) letter.uppercase() else letter
+        val digit = ((idx + 1) % 10).toString()
         KeyCap(
           label = display,
-          subtitle = ((idx + 1) % 10).toString(),
+          subtitle = if (!state.showNumberRow && state.showSecondaryLabels && !state.simplifiedAppearance) digit else null,
           onClick = { onCharacter(letter) },
+          onLongClick =
+            if (state.longPressSecondaryEnabled) {
+              { onPunctuation(digit) }
+            } else null,
           modifier = Modifier.weight(1f),
           borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
           borderWidth = borderWidth,
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = keyHeight,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 24.sp else 21.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
           testTag = "key_$letter",
         )
       }
@@ -650,7 +773,8 @@ private fun LettersLayout(
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = keyHeight,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 24.sp else 21.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
           testTag = "key_$letter",
         )
       }
@@ -712,7 +836,8 @@ private fun LettersLayout(
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = keyHeight,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 24.sp else 21.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
           testTag = "key_$letter",
         )
       }
@@ -949,8 +1074,8 @@ private fun SymbolsLayout(
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = keyHeight,
-          fontSize = 18.sp,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 21.sp else 18.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         )
       }
     }
@@ -967,8 +1092,8 @@ private fun SymbolsLayout(
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = keyHeight,
-          fontSize = 18.sp,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 21.sp else 18.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         )
       }
     }
@@ -1000,8 +1125,8 @@ private fun SymbolsLayout(
           lipDepth = lipDepth,
           cornerRadius = cornerRadius,
           height = keyHeight,
-          fontSize = 18.sp,
-          animateEffects = state.keypressEffectsEnabled,
+          fontSize = if (state.largeKeyLabels) 21.sp else 18.sp,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         )
       }
       RepeatableIconKeyCap(
