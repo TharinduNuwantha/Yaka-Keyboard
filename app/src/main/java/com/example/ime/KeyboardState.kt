@@ -1,9 +1,12 @@
 package com.example.ime
 
+import android.graphics.Bitmap
 import com.example.settings.KeyboardHeightPreset
 import com.example.settings.KeyboardInputMode
 import com.example.settings.KeyboardLanguage
 import com.example.settings.ThemeMode
+import com.example.themes.BuiltInThemes
+import com.example.themes.KeyboardThemeConfig
 import com.example.tools.ClipboardItem
 import com.example.tools.EmojiHistoryState
 import com.example.tools.LaunchableApp
@@ -89,6 +92,9 @@ data class KeyboardUiState(
   val voiceState: VoiceTypingState = VoiceTypingState(),
   val hapticFeedbackEnabled: Boolean = true,
   val hasNextInputMethod: Boolean = false,
+  val activeTheme: KeyboardThemeConfig = BuiltInThemes.yakaObsidian,
+  val backgroundBitmap: Bitmap? = null,
+  val isKeyboardVisible: Boolean = true,
 ) {
   /** Backward-compatible view of the active language. */
   val language: KeyboardLanguage

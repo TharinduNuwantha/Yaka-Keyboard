@@ -13,6 +13,7 @@
 
     <!-- Navigation -->
     <string name="nav_setup">Setup</string>
+    <string name="nav_themes">Themes</string>
     <string name="nav_test">Test</string>
     <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>

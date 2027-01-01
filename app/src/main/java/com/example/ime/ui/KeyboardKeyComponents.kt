@@ -90,6 +90,7 @@ private fun Modifier.tactileKeyCap(
   faceColor: Color,
   lipColor: Color,
   borderColor: Color,
+  borderWidth: Dp,
   cornerRadius: Dp,
   lipDepth: Dp,
   pressedOffset: Dp,
@@ -101,25 +102,29 @@ private fun Modifier.tactileKeyCap(
     val corner = CornerRadius(radiusPx, radiusPx)
     val faceHeight = (size.height - lipPx).coerceAtLeast(1f)
 
-    drawRoundRect(
-      color = lipColor,
-      topLeft = Offset(0f, lipPx),
-      size = Size(size.width, faceHeight),
-      cornerRadius = corner,
-    )
+    if (lipPx > 0.25f) {
+      drawRoundRect(
+        color = lipColor,
+        topLeft = Offset(0f, lipPx),
+        size = Size(size.width, faceHeight),
+        cornerRadius = corner,
+      )
+    }
     drawRoundRect(
       color = faceColor,
       topLeft = Offset(0f, pressPx),
       size = Size(size.width, faceHeight),
       cornerRadius = corner,
     )
-    drawRoundRect(
-      color = borderColor,
-      topLeft = Offset(0f, pressPx),
-      size = Size(size.width, faceHeight),
-      cornerRadius = corner,
-      style = Stroke(width = 0.75.dp.toPx()),
-    )
+    if (borderWidth > 0.dp) {
+      drawRoundRect(
+        color = borderColor,
+        topLeft = Offset(0f, pressPx),
+        size = Size(size.width, faceHeight),
+        cornerRadius = corner,
+        style = Stroke(width = borderWidth.toPx()),
+      )
+    }
   }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -134,6 +139,8 @@ fun KeyCap(
   lipColor: Color = YakaThemeTokens.palette.keyCapLip,
   textColor: Color = YakaThemeTokens.palette.textPrimary,
   borderColor: Color = YakaThemeTokens.palette.keyCapBorder,
+  borderWidth: Dp = 0.75.dp,
+  lipDepth: Dp = 2.dp,
   fontSize: TextUnit = 21.sp,
   fontWeight: FontWeight = FontWeight.Medium,
   height: Dp = 50.dp,
@@ -153,7 +160,6 @@ fun KeyCap(
     animationSpec = spring(stiffness = 1200f),
     label = "key_scale",
   )
-  val lipDepth = 2.dp
   val pressOffset by animateDpAsState(
     targetValue = if (isPressed && animateEffects) lipDepth else 0.dp,
     animationSpec = spring(stiffness = 1400f),
@@ -163,7 +169,7 @@ fun KeyCap(
     targetValue = if (isPressed) pressedColor else backgroundColor,
     label = "key_bg",
   )
-  val activeBorder = if (isPressed) palette.accent.copy(alpha = 0.65f) else borderColor
+  val activeBorder = if (isPressed) palette.accent.copy(alpha = 0.75f) else borderColor
 
   Box(
     modifier =
@@ -174,6 +180,7 @@ fun KeyCap(
           faceColor = bgColor,
           lipColor = lipColor,
           borderColor = activeBorder,
+          borderWidth = borderWidth,
           cornerRadius = cornerRadius,
           lipDepth = lipDepth,
           pressedOffset = pressOffset,
@@ -240,6 +247,8 @@ fun IconKeyCap(
   lipColor: Color = YakaThemeTokens.palette.keyCapLipFunction,
   iconTint: Color = YakaThemeTokens.palette.textPrimary,
   borderColor: Color = YakaThemeTokens.palette.keyCapBorder,
+  borderWidth: Dp = 0.75.dp,
+  lipDepth: Dp = 2.dp,
   height: Dp = 50.dp,
   cornerRadius: Dp = 9.dp,
   iconSize: Dp = 21.dp,
@@ -256,7 +265,6 @@ fun IconKeyCap(
     animationSpec = spring(stiffness = 1200f),
     label = "icon_key_scale",
   )
-  val lipDepth = 2.dp
   val pressOffset by animateDpAsState(
     targetValue = if (isPressed && animateEffects) lipDepth else 0.dp,
     animationSpec = spring(stiffness = 1400f),
@@ -266,7 +274,7 @@ fun IconKeyCap(
     targetValue = if (isPressed) pressedColor else backgroundColor,
     label = "icon_key_bg",
   )
-  val activeBorder = if (isPressed) palette.accent.copy(alpha = 0.65f) else borderColor
+  val activeBorder = if (isPressed) palette.accent.copy(alpha = 0.75f) else borderColor
 
   Box(
     modifier =
@@ -277,6 +285,7 @@ fun IconKeyCap(
           faceColor = bgColor,
           lipColor = lipColor,
           borderColor = activeBorder,
+          borderWidth = borderWidth,
           cornerRadius = cornerRadius,
           lipDepth = lipDepth,
           pressedOffset = pressOffset,
@@ -323,6 +332,9 @@ fun RepeatableIconKeyCap(
   modifier: Modifier = Modifier,
   height: Dp = 50.dp,
   cornerRadius: Dp = 9.dp,
+  borderColor: Color = YakaThemeTokens.palette.keyCapBorder,
+  borderWidth: Dp = 0.75.dp,
+  lipDepth: Dp = 2.dp,
   longPressDelayMs: Long = 380L,
   animateEffects: Boolean = true,
   testTag: String? = null,
@@ -335,7 +347,6 @@ fun RepeatableIconKeyCap(
     animationSpec = spring(stiffness = 1200f),
     label = "repeat_key_scale",
   )
-  val lipDepth = 2.dp
   val pressOffset by animateDpAsState(
     targetValue = if (isPressed && animateEffects) lipDepth else 0.dp,
     animationSpec = spring(stiffness = 1400f),
@@ -345,7 +356,7 @@ fun RepeatableIconKeyCap(
     targetValue = if (isPressed) palette.keyCapFunctionPressed else palette.keyCapFunction,
     label = "repeat_key_bg",
   )
-  val activeBorder = if (isPressed) palette.accent.copy(alpha = 0.65f) else palette.keyCapBorder
+  val activeBorder = if (isPressed) palette.accent.copy(alpha = 0.75f) else borderColor
 
   Box(
     modifier =
@@ -356,6 +367,7 @@ fun RepeatableIconKeyCap(
           faceColor = bgColor,
           lipColor = palette.keyCapLipFunction,
           borderColor = activeBorder,
+          borderWidth = borderWidth,
           cornerRadius = cornerRadius,
           lipDepth = lipDepth,
           pressedOffset = pressOffset,
@@ -402,6 +414,9 @@ fun EnterKeyCap(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   height: Dp = 50.dp,
+  cornerRadius: Dp = 9.dp,
+  borderWidth: Dp = 0.75.dp,
+  lipDepth: Dp = 2.dp,
   animateEffects: Boolean = true,
 ) {
   val palette = YakaThemeTokens.palette
@@ -425,6 +440,9 @@ fun EnterKeyCap(
     lipColor = palette.keyCapLipAccent,
     iconTint = palette.onAccent,
     borderColor = palette.accent,
+    borderWidth = borderWidth,
+    lipDepth = lipDepth,
+    cornerRadius = cornerRadius,
     height = height,
     iconSize = 22.dp,
     animateEffects = animateEffects,
@@ -446,9 +464,15 @@ fun SuggestionStrip(
   modifier: Modifier = Modifier,
 ) {
   val palette = YakaThemeTokens.palette
+  val theme = state.activeTheme
+  val hasBackdrop = state.backgroundBitmap != null || theme.liveMode != com.example.themes.LiveBackgroundMode.NONE
+  val isShowingSuggestions = state.composingRaw.isNotEmpty() || state.shortcutSuggestions.isNotEmpty()
+  val stripColor =
+    Color(if (isShowingSuggestions) theme.suggestionBgColor else theme.toolbarBgColor)
+      .copy(alpha = if (hasBackdrop) 0.78f else 1f)
   val canToggleLang = !state.isSecureField && !state.isNumericPad
 
-  Column(modifier = modifier.fillMaxWidth().background(palette.keyStripBg)) {
+  Column(modifier = modifier.fillMaxWidth().background(stripColor)) {
     Box(modifier = Modifier.fillMaxWidth().height(0.75.dp).background(palette.keyDivider))
 
     Row(

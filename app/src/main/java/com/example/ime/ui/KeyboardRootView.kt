@@ -33,10 +33,13 @@ import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -52,8 +55,16 @@ import com.example.ime.ShiftState
 import com.example.ime.WijesekaraKey
 import com.example.ime.WijesekaraLayout
 import com.example.settings.KeyboardInputMode
+import com.example.themes.KeyboardThemeBackdrop
+import com.example.themes.KeyboardThemeConfig
+import com.example.themes.LiveBackgroundMode
+import com.example.themes.RGBEffectManager
+import com.example.themes.RgbEffectMode
+import com.example.themes.isSystemAnimationEnabled
+import com.example.themes.rememberEffectPhase
 import com.example.tools.ClipboardItem
 import com.example.tools.TextShortcut
+import com.example.ui.theme.LocalYakaPalette
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 
@@ -100,23 +111,61 @@ fun KeyboardRootView(
   onHideKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val palette = YakaThemeTokens.palette
+  val theme = state.activeTheme
+  val activePalette = remember(theme) { theme.toYakaPalette() }
+  val context = LocalContext.current
+  val systemAnimEnabled = remember(context) { context.isSystemAnimationEnabled() }
+  val animateRgb =
+    RGBEffectManager.shouldAnimateRgb(
+      theme = theme,
+      isVisible = state.isKeyboardVisible,
+      systemAnimEnabled = systemAnimEnabled,
+    )
+  val animateLive =
+    state.isKeyboardVisible &&
+      systemAnimEnabled &&
+      !theme.reducedEffects &&
+      theme.liveAnimationEnabled &&
+      theme.liveMode != LiveBackgroundMode.NONE
+  val effectSpeed =
+    when {
+      animateRgb && animateLive -> maxOf(theme.rgbSpeed, theme.liveSpeed)
+      animateRgb -> theme.rgbSpeed
+      else -> theme.liveSpeed
+    }
+  val effectPhase = rememberEffectPhase(enabled = animateRgb || animateLive, speed = effectSpeed)
+  val cornerRadius = theme.keyCornerRadiusDp.coerceIn(2f, 20f).dp
+  val borderWidth = theme.keyBorderWidthDp.coerceIn(0f, 3f).dp
+  val lipDepth = (theme.keyShadowIntensity.coerceIn(0f, 1f) * 3f).dp
+  val hasRgbBorder = theme.rgbMode != RgbEffectMode.NONE
 
-  BoxWithConstraints(
-    modifier = modifier.fillMaxWidth().background(palette.keySurfaceBg).navigationBarsPadding(),
-    contentAlignment = Alignment.BottomCenter,
-  ) {
-    val baseHeight =
-      when {
-        maxWidth < 340.dp -> 46
-        maxWidth >= 600.dp -> 52
-        else -> 50
-      }
-    val keyHeight: Dp = (baseHeight + state.heightPreset.heightOffsetDp).coerceIn(42, 60).dp
-    val rowGap: Dp = if (maxWidth < 340.dp) 6.dp else 7.dp
-    val keyGap: Dp = if (maxWidth < 340.dp) 4.dp else 5.dp
+  CompositionLocalProvider(LocalYakaPalette provides activePalette) {
+    val palette = YakaThemeTokens.palette
 
-    Column(modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp)) {
+    BoxWithConstraints(
+      modifier = modifier.fillMaxWidth().background(palette.keySurfaceBg),
+      contentAlignment = Alignment.BottomCenter,
+    ) {
+      KeyboardThemeBackdrop(
+        theme = theme,
+        backgroundBitmap = state.backgroundBitmap,
+        isVisible = state.isKeyboardVisible,
+        livePhase = effectPhase,
+        modifier = Modifier.matchParentSize(),
+      )
+
+      val baseHeight =
+        when {
+          maxWidth < 340.dp -> 46
+          maxWidth >= 600.dp -> 52
+          else -> 50
+        }
+      val keyHeight: Dp =
+        (baseHeight + state.heightPreset.heightOffsetDp + theme.keyHeightOffsetDp).coerceIn(40, 64).dp
+      val rowGap: Dp = theme.rowGapDp.coerceIn(4f, 11f).dp
+      val keyGap: Dp = theme.keySpacingDp.coerceIn(2f, 10f).dp
+
+      Column(modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).navigationBarsPadding()) {
       if (state.isNumericPad) {
         if (state.isSecureField) {
           SuggestionStrip(
@@ -137,6 +186,12 @@ fun KeyboardRootView(
           isPhone = state.fieldMode == InputFieldMode.PHONE,
           isPin = state.fieldMode == InputFieldMode.NUMBER_PASSWORD,
           enterAction = state.enterAction,
+          theme = theme,
+          effectPhase = effectPhase,
+          hasRgbBorder = hasRgbBorder,
+          cornerRadius = cornerRadius,
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
           animateEffects = state.keypressEffectsEnabled,
           longPressDelayMs = state.longPressDurationMs.toLong(),
           onCharacter = onCharacter,
@@ -216,6 +271,12 @@ fun KeyboardRootView(
                 if (state.isWijesekaraActive) {
                   WijesekaraLettersLayout(
                     state = state,
+                    theme = theme,
+                    effectPhase = effectPhase,
+                    hasRgbBorder = hasRgbBorder,
+                    cornerRadius = cornerRadius,
+                    borderWidth = borderWidth,
+                    lipDepth = lipDepth,
                     keyHeight = keyHeight,
                     rowGap = rowGap,
                     keyGap = keyGap,
@@ -233,6 +294,12 @@ fun KeyboardRootView(
                 } else {
                   LettersLayout(
                     state = state,
+                    theme = theme,
+                    effectPhase = effectPhase,
+                    hasRgbBorder = hasRgbBorder,
+                    cornerRadius = cornerRadius,
+                    borderWidth = borderWidth,
+                    lipDepth = lipDepth,
                     keyHeight = keyHeight,
                     rowGap = rowGap,
                     keyGap = keyGap,
@@ -251,6 +318,12 @@ fun KeyboardRootView(
               KeyboardLayout.SYMBOLS_1 ->
                 SymbolsLayout(
                   state = state,
+                  theme = theme,
+                  effectPhase = effectPhase,
+                  hasRgbBorder = hasRgbBorder,
+                  cornerRadius = cornerRadius,
+                  borderWidth = borderWidth,
+                  lipDepth = lipDepth,
                   keyHeight = keyHeight,
                   rowGap = rowGap,
                   keyGap = keyGap,
@@ -270,6 +343,12 @@ fun KeyboardRootView(
               KeyboardLayout.SYMBOLS_2 ->
                 SymbolsLayout(
                   state = state,
+                  theme = theme,
+                  effectPhase = effectPhase,
+                  hasRgbBorder = hasRgbBorder,
+                  cornerRadius = cornerRadius,
+                  borderWidth = borderWidth,
+                  lipDepth = lipDepth,
                   keyHeight = keyHeight,
                   rowGap = rowGap,
                   keyGap = keyGap,
@@ -299,13 +378,31 @@ fun KeyboardRootView(
             }
         }
       }
+      }
     }
   }
 }
 
 @Composable
+private fun keyBorderFor(
+  theme: KeyboardThemeConfig,
+  effectPhase: Float,
+  hasRgbBorder: Boolean,
+  positionFraction: Float,
+  fallback: Color = YakaThemeTokens.palette.keyCapBorder,
+): Color =
+  if (hasRgbBorder) RGBEffectManager.computeBorderColor(theme, effectPhase, positionFraction)
+  else fallback
+
+@Composable
 private fun WijesekaraLettersLayout(
   state: KeyboardUiState,
+  theme: KeyboardThemeConfig,
+  effectPhase: Float,
+  hasRgbBorder: Boolean,
+  cornerRadius: Dp,
+  borderWidth: Dp,
+  lipDepth: Dp,
   keyHeight: Dp,
   rowGap: Dp,
   keyGap: Dp,
@@ -322,7 +419,7 @@ private fun WijesekaraLettersLayout(
 ) {
   val palette = YakaThemeTokens.palette
   val isShifted = state.isUppercase
-  val compactHeight = (keyHeight - 5.dp).coerceAtLeast(38.dp)
+  val compactHeight = (keyHeight - 5.dp).coerceAtLeast(36.dp)
 
   Column(
     modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 5.dp, bottom = 9.dp),
@@ -357,12 +454,17 @@ private fun WijesekaraLettersLayout(
 
     // Row 1
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
-      WijesekaraLayout.row1.forEach { wKey ->
+      val rowCount = WijesekaraLayout.row1.size.coerceAtLeast(1)
+      WijesekaraLayout.row1.forEachIndexed { idx, wKey ->
         KeyCap(
           label = wKey.label(isShifted),
           subtitle = wKey.secondaryLabel(isShifted),
           onClick = { onWijesekaraKey(wKey) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = compactHeight,
           fontSize = 17.sp,
           animateEffects = state.keypressEffectsEnabled,
@@ -373,12 +475,17 @@ private fun WijesekaraLettersLayout(
 
     // Row 2
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
-      WijesekaraLayout.row2.forEach { wKey ->
+      val rowCount = WijesekaraLayout.row2.size.coerceAtLeast(1)
+      WijesekaraLayout.row2.forEachIndexed { idx, wKey ->
         KeyCap(
           label = wKey.label(isShifted),
           subtitle = wKey.secondaryLabel(isShifted),
           onClick = { onWijesekaraKey(wKey) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = compactHeight,
           fontSize = 17.sp,
           animateEffects = state.keypressEffectsEnabled,
@@ -411,19 +518,29 @@ private fun WijesekaraLettersLayout(
         modifier = Modifier.weight(1.25f),
         backgroundColor = shiftBg,
         iconTint = shiftTint,
-        borderColor = if (state.shiftState != ShiftState.OFF) palette.accent else palette.keyCapBorder,
+        borderColor =
+          if (state.shiftState != ShiftState.OFF) palette.accent
+          else keyBorderFor(theme, effectPhase, hasRgbBorder, 0f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = compactHeight,
         showActiveDot = state.shiftState == ShiftState.CAPS_LOCK,
         animateEffects = state.keypressEffectsEnabled,
         testTag = "key_shift",
       )
 
-      WijesekaraLayout.row3.forEach { wKey ->
+      val row3Count = WijesekaraLayout.row3.size.coerceAtLeast(1)
+      WijesekaraLayout.row3.forEachIndexed { idx, wKey ->
         KeyCap(
           label = wKey.label(isShifted),
           subtitle = wKey.secondaryLabel(isShifted),
           onClick = { onWijesekaraKey(wKey) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, (idx + 1f) / (row3Count + 2f)),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = compactHeight,
           fontSize = 17.sp,
           animateEffects = state.keypressEffectsEnabled,
@@ -436,6 +553,10 @@ private fun WijesekaraLettersLayout(
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
         modifier = Modifier.weight(1.25f),
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 1f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = compactHeight,
         longPressDelayMs = state.longPressDurationMs.toLong(),
         animateEffects = state.keypressEffectsEnabled,
@@ -446,6 +567,12 @@ private fun WijesekaraLettersLayout(
     // Bottom row
     BottomActionRow(
       state = state,
+      theme = theme,
+      effectPhase = effectPhase,
+      hasRgbBorder = hasRgbBorder,
+      cornerRadius = cornerRadius,
+      borderWidth = borderWidth,
+      lipDepth = lipDepth,
       keyHeight = compactHeight,
       keyGap = keyGap,
       onOpenSymbols = onOpenSymbols,
@@ -461,6 +588,12 @@ private fun WijesekaraLettersLayout(
 @Composable
 private fun LettersLayout(
   state: KeyboardUiState,
+  theme: KeyboardThemeConfig,
+  effectPhase: Float,
+  hasRgbBorder: Boolean,
+  cornerRadius: Dp,
+  borderWidth: Dp,
+  lipDepth: Dp,
   keyHeight: Dp,
   rowGap: Dp,
   keyGap: Dp,
@@ -482,6 +615,7 @@ private fun LettersLayout(
     verticalArrangement = Arrangement.spacedBy(rowGap),
   ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
+      val rowCount = KeyboardData.letterRow1.size.coerceAtLeast(1)
       KeyboardData.letterRow1.forEachIndexed { idx, letter ->
         val display = if (state.isUppercase) letter.uppercase() else letter
         KeyCap(
@@ -489,6 +623,10 @@ private fun LettersLayout(
           subtitle = ((idx + 1) % 10).toString(),
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = keyHeight,
           animateEffects = state.keypressEffectsEnabled,
           testTag = "key_$letter",
@@ -500,12 +638,17 @@ private fun LettersLayout(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
       horizontalArrangement = Arrangement.spacedBy(keyGap),
     ) {
-      KeyboardData.letterRow2.forEach { letter ->
+      val rowCount = KeyboardData.letterRow2.size.coerceAtLeast(1)
+      KeyboardData.letterRow2.forEachIndexed { idx, letter ->
         val display = if (state.isUppercase) letter.uppercase() else letter
         KeyCap(
           label = display,
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = keyHeight,
           animateEffects = state.keypressEffectsEnabled,
           testTag = "key_$letter",
@@ -543,7 +686,12 @@ private fun LettersLayout(
         backgroundColor = shiftBg,
         lipColor = shiftLip,
         iconTint = shiftTint,
-        borderColor = if (state.shiftState != ShiftState.OFF) palette.accent else palette.keyCapBorder,
+        borderColor =
+          if (state.shiftState != ShiftState.OFF) palette.accent
+          else keyBorderFor(theme, effectPhase, hasRgbBorder, 0f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         iconSize = 23.dp,
         showActiveDot = state.shiftState == ShiftState.CAPS_LOCK,
@@ -552,12 +700,17 @@ private fun LettersLayout(
         testTag = "key_shift",
       )
 
-      KeyboardData.letterRow3.forEach { letter ->
+      val row3Count = KeyboardData.letterRow3.size.coerceAtLeast(1)
+      KeyboardData.letterRow3.forEachIndexed { idx, letter ->
         val display = if (state.isUppercase) letter.uppercase() else letter
         KeyCap(
           label = display,
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, (idx + 1f) / (row3Count + 2f)),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = keyHeight,
           animateEffects = state.keypressEffectsEnabled,
           testTag = "key_$letter",
@@ -569,6 +722,10 @@ private fun LettersLayout(
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
         modifier = Modifier.weight(1.45f),
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 1f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         longPressDelayMs = state.longPressDurationMs.toLong(),
         animateEffects = state.keypressEffectsEnabled,
@@ -578,6 +735,12 @@ private fun LettersLayout(
 
     BottomActionRow(
       state = state,
+      theme = theme,
+      effectPhase = effectPhase,
+      hasRgbBorder = hasRgbBorder,
+      cornerRadius = cornerRadius,
+      borderWidth = borderWidth,
+      lipDepth = lipDepth,
       keyHeight = keyHeight,
       keyGap = keyGap,
       onOpenSymbols = onOpenSymbols,
@@ -593,6 +756,12 @@ private fun LettersLayout(
 @Composable
 private fun BottomActionRow(
   state: KeyboardUiState,
+  theme: KeyboardThemeConfig,
+  effectPhase: Float,
+  hasRgbBorder: Boolean,
+  cornerRadius: Dp,
+  borderWidth: Dp,
+  lipDepth: Dp,
   keyHeight: Dp,
   keyGap: Dp,
   onOpenSymbols: () -> Unit,
@@ -615,6 +784,10 @@ private fun BottomActionRow(
       modifier = Modifier.weight(1.38f),
       backgroundColor = palette.keyCapFunction,
       lipColor = palette.keyCapLipFunction,
+      borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.05f),
+      borderWidth = borderWidth,
+      lipDepth = lipDepth,
+      cornerRadius = cornerRadius,
       height = keyHeight,
       fontSize = 13.sp,
       fontWeight = FontWeight.SemiBold,
@@ -630,6 +803,10 @@ private fun BottomActionRow(
       modifier = Modifier.weight(0.95f),
       backgroundColor = palette.keyCapFunction,
       lipColor = palette.keyCapLipFunction,
+      borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.18f),
+      borderWidth = borderWidth,
+      lipDepth = lipDepth,
+      cornerRadius = cornerRadius,
       height = keyHeight,
       fontSize = 18.sp,
       animateEffects = state.keypressEffectsEnabled,
@@ -641,6 +818,10 @@ private fun BottomActionRow(
         contentDescription = stringResource(R.string.cd_next_keyboard),
         onClick = onSwitchIme,
         modifier = Modifier.weight(0.95f),
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.28f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         iconSize = 19.dp,
         animateEffects = state.keypressEffectsEnabled,
@@ -653,6 +834,10 @@ private fun BottomActionRow(
         contentDescription = stringResource(R.string.cd_emoji),
         onClick = onOpenEmoji,
         modifier = Modifier.weight(0.95f),
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.36f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         iconSize = 20.dp,
         animateEffects = state.keypressEffectsEnabled,
@@ -666,13 +851,22 @@ private fun BottomActionRow(
         state.hasNextInputMethod || state.showEmojiShortcut -> 4.05f
         else -> 5.0f
       }
+    val spaceBorder =
+      when {
+        hasRgbBorder -> keyBorderFor(theme, effectPhase, true, 0.55f)
+        isSinhalaMode && theme.spacebarShowAccentBorder -> palette.accent.copy(alpha = 0.45f)
+        else -> palette.keyCapBorder
+      }
     KeyCap(
       label = if (state.fieldMode == InputFieldMode.TEXT) state.inputMode.spacebarLabel else "English",
       onClick = onSpace,
       modifier = Modifier.weight(spaceWeight),
       backgroundColor = palette.keySpacebarBg,
       textColor = if (isSinhalaMode) palette.textPrimary else palette.textSecondary,
-      borderColor = if (isSinhalaMode) palette.accent.copy(alpha = 0.45f) else palette.keyCapBorder,
+      borderColor = spaceBorder,
+      borderWidth = borderWidth,
+      lipDepth = lipDepth,
+      cornerRadius = cornerRadius,
       height = keyHeight,
       fontSize = 12.sp,
       fontWeight = FontWeight.Medium,
@@ -689,6 +883,10 @@ private fun BottomActionRow(
       modifier = Modifier.weight(0.95f),
       backgroundColor = palette.keyCapFunction,
       lipColor = palette.keyCapLipFunction,
+      borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.82f),
+      borderWidth = borderWidth,
+      lipDepth = lipDepth,
+      cornerRadius = cornerRadius,
       height = keyHeight,
       fontSize = 20.sp,
       animateEffects = state.keypressEffectsEnabled,
@@ -699,6 +897,9 @@ private fun BottomActionRow(
       enterAction = state.enterAction,
       onClick = onEnter,
       height = keyHeight,
+      cornerRadius = cornerRadius,
+      borderWidth = borderWidth,
+      lipDepth = lipDepth,
       animateEffects = state.keypressEffectsEnabled,
       modifier = Modifier.weight(1.42f),
     )
@@ -708,6 +909,12 @@ private fun BottomActionRow(
 @Composable
 private fun SymbolsLayout(
   state: KeyboardUiState,
+  theme: KeyboardThemeConfig,
+  effectPhase: Float,
+  hasRgbBorder: Boolean,
+  cornerRadius: Dp,
+  borderWidth: Dp,
+  lipDepth: Dp,
   keyHeight: Dp,
   rowGap: Dp,
   keyGap: Dp,
@@ -731,11 +938,16 @@ private fun SymbolsLayout(
     verticalArrangement = Arrangement.spacedBy(rowGap),
   ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
-      row1.forEach { sym ->
+      val rowCount = row1.size.coerceAtLeast(1)
+      row1.forEachIndexed { idx, sym ->
         KeyCap(
           label = sym,
           onClick = { onCharacter(sym) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = keyHeight,
           fontSize = 18.sp,
           animateEffects = state.keypressEffectsEnabled,
@@ -744,11 +956,16 @@ private fun SymbolsLayout(
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
-      row2.forEach { sym ->
+      val rowCount = row2.size.coerceAtLeast(1)
+      row2.forEachIndexed { idx, sym ->
         KeyCap(
           label = sym,
           onClick = { onCharacter(sym) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx.toFloat() / rowCount),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = keyHeight,
           fontSize = 18.sp,
           animateEffects = state.keypressEffectsEnabled,
@@ -763,16 +980,25 @@ private fun SymbolsLayout(
         modifier = Modifier.weight(1.45f),
         backgroundColor = palette.keyCapFunction,
         lipColor = palette.keyCapLipFunction,
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         animateEffects = state.keypressEffectsEnabled,
       )
-      row3.forEach { sym ->
+      val row3Count = row3.size.coerceAtLeast(1)
+      row3.forEachIndexed { idx, sym ->
         KeyCap(
           label = sym,
           onClick = { onCharacter(sym) },
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, (idx + 1f) / (row3Count + 2f)),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = keyHeight,
           fontSize = 18.sp,
           animateEffects = state.keypressEffectsEnabled,
@@ -782,6 +1008,10 @@ private fun SymbolsLayout(
         icon = Icons.AutoMirrored.Rounded.Backspace,
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 1f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         longPressDelayMs = state.longPressDurationMs.toLong(),
         animateEffects = state.keypressEffectsEnabled,
@@ -798,6 +1028,9 @@ private fun SymbolsLayout(
         lipColor = palette.keyCapLipAccent.copy(alpha = 0.55f),
         textColor = palette.onAccentContainer,
         borderColor = palette.accent.copy(alpha = 0.6f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
@@ -809,6 +1042,10 @@ private fun SymbolsLayout(
         modifier = Modifier.weight(1f),
         backgroundColor = palette.keyCapFunction,
         lipColor = palette.keyCapLipFunction,
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.2f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         fontSize = 18.sp,
         animateEffects = state.keypressEffectsEnabled,
@@ -819,6 +1056,10 @@ private fun SymbolsLayout(
           contentDescription = stringResource(R.string.cd_next_keyboard),
           onClick = onSwitchIme,
           modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.3f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = keyHeight,
           iconSize = 19.dp,
           animateEffects = state.keypressEffectsEnabled,
@@ -832,6 +1073,10 @@ private fun SymbolsLayout(
         backgroundColor = palette.keySpacebarBg,
         lipColor = palette.keyCapLip,
         iconTint = palette.textSecondary,
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.55f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         animateEffects = state.keypressEffectsEnabled,
       )
@@ -841,6 +1086,10 @@ private fun SymbolsLayout(
         modifier = Modifier.weight(1f),
         backgroundColor = palette.keyCapFunction,
         lipColor = palette.keyCapLipFunction,
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.82f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = keyHeight,
         fontSize = 20.sp,
         animateEffects = state.keypressEffectsEnabled,
@@ -849,6 +1098,9 @@ private fun SymbolsLayout(
         enterAction = state.enterAction,
         onClick = onEnter,
         height = keyHeight,
+        cornerRadius = cornerRadius,
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
         animateEffects = state.keypressEffectsEnabled,
         modifier = Modifier.weight(1.45f),
       )
@@ -861,6 +1113,12 @@ private fun NumericPadLayout(
   isPhone: Boolean,
   isPin: Boolean,
   enterAction: EnterAction,
+  theme: KeyboardThemeConfig,
+  effectPhase: Float,
+  hasRgbBorder: Boolean,
+  cornerRadius: Dp,
+  borderWidth: Dp,
+  lipDepth: Dp,
   animateEffects: Boolean,
   longPressDelayMs: Long,
   onCharacter: (String) -> Unit,
@@ -874,8 +1132,19 @@ private fun NumericPadLayout(
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      listOf("1", "2", "3").forEach { d ->
-        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
+      listOf("1", "2", "3").forEachIndexed { idx, d ->
+        KeyCap(
+          label = d,
+          onClick = { onCharacter(d) },
+          modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx / 3f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
+          height = 52.dp,
+          fontSize = 22.sp,
+          animateEffects = animateEffects,
+        )
       }
       if (isPin) {
         Spacer(modifier = Modifier.weight(0.8f))
@@ -886,14 +1155,29 @@ private fun NumericPadLayout(
           modifier = Modifier.weight(0.8f),
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.95f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = 52.dp,
           animateEffects = animateEffects,
         )
       }
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      listOf("4", "5", "6").forEach { d ->
-        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
+      listOf("4", "5", "6").forEachIndexed { idx, d ->
+        KeyCap(
+          label = d,
+          onClick = { onCharacter(d) },
+          modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx / 3f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
+          height = 52.dp,
+          fontSize = 22.sp,
+          animateEffects = animateEffects,
+        )
       }
       if (isPin) {
         Spacer(modifier = Modifier.weight(0.8f))
@@ -904,20 +1188,39 @@ private fun NumericPadLayout(
           modifier = Modifier.weight(0.8f),
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.95f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = 52.dp,
           animateEffects = animateEffects,
         )
       }
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      listOf("7", "8", "9").forEach { d ->
-        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
+      listOf("7", "8", "9").forEachIndexed { idx, d ->
+        KeyCap(
+          label = d,
+          onClick = { onCharacter(d) },
+          modifier = Modifier.weight(1f),
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, idx / 3f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
+          height = 52.dp,
+          fontSize = 22.sp,
+          animateEffects = animateEffects,
+        )
       }
       RepeatableIconKeyCap(
         icon = Icons.AutoMirrored.Rounded.Backspace,
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
         modifier = Modifier.weight(0.8f),
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.95f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
         height = 52.dp,
         longPressDelayMs = longPressDelayMs,
         animateEffects = animateEffects,
@@ -933,11 +1236,26 @@ private fun NumericPadLayout(
           modifier = Modifier.weight(1f),
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.1f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = 52.dp,
           animateEffects = animateEffects,
         )
       }
-      KeyCap(label = "0", onClick = { onCharacter("0") }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
+      KeyCap(
+        label = "0",
+        onClick = { onCharacter("0") },
+        modifier = Modifier.weight(1f),
+        borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.45f),
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        cornerRadius = cornerRadius,
+        height = 52.dp,
+        fontSize = 22.sp,
+        animateEffects = animateEffects,
+      )
       if (isPin) {
         Spacer(modifier = Modifier.weight(1f))
       } else {
@@ -947,11 +1265,24 @@ private fun NumericPadLayout(
           modifier = Modifier.weight(1f),
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
+          borderColor = keyBorderFor(theme, effectPhase, hasRgbBorder, 0.72f),
+          borderWidth = borderWidth,
+          lipDepth = lipDepth,
+          cornerRadius = cornerRadius,
           height = 52.dp,
           animateEffects = animateEffects,
         )
       }
-      EnterKeyCap(enterAction = enterAction, onClick = onEnter, modifier = Modifier.weight(0.8f), height = 52.dp, animateEffects = animateEffects)
+      EnterKeyCap(
+        enterAction = enterAction,
+        onClick = onEnter,
+        modifier = Modifier.weight(0.8f),
+        height = 52.dp,
+        cornerRadius = cornerRadius,
+        borderWidth = borderWidth,
+        lipDepth = lipDepth,
+        animateEffects = animateEffects,
+      )
     }
   }
 }

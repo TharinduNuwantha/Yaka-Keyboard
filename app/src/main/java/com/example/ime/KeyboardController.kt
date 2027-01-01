@@ -1,11 +1,13 @@
 package com.example.ime
 
+import android.graphics.Bitmap
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import com.example.settings.KeyboardInputMode
 import com.example.settings.KeyboardSettings
+import com.example.themes.KeyboardThemeConfig
 import com.example.tools.CalculatorEngine
 import com.example.tools.ClipboardItem
 import com.example.tools.EmojiHistoryState
@@ -168,6 +170,16 @@ class KeyboardController(
 
   fun setHasNextInputMethod(hasNext: Boolean) {
     _state.update { it.copy(hasNextInputMethod = hasNext) }
+  }
+
+  /** Applies a new keyboard theme strictly visually — never alters language, composing text, or layout. */
+  fun updateTheme(theme: KeyboardThemeConfig, backgroundBitmap: Bitmap? = _state.value.backgroundBitmap) {
+    _state.update { it.copy(activeTheme = theme, backgroundBitmap = backgroundBitmap) }
+  }
+
+  /** Controls whether RGB/Live animations are permitted to run (stopped immediately when hidden). */
+  fun setKeyboardVisible(visible: Boolean) {
+    _state.update { it.copy(isKeyboardVisible = visible) }
   }
 
   fun onStartInput(editorInfo: EditorInfo?, restarting: Boolean = false) {

@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
@@ -36,6 +38,8 @@ import com.example.ui.screens.PrivacyScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SetupScreen
 import com.example.ui.screens.TestScreen
+import com.example.ui.screens.ThemeStudioActions
+import com.example.ui.screens.ThemeStudioScreen
 import com.example.ui.screens.ToolsScreen
 import com.example.ui.theme.YakaThemeTokens
 
@@ -70,11 +74,13 @@ fun YakaAppRoot(
   onVoicePermissionResult: () -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
+  themeStudioActions: ThemeStudioActions,
 ) {
   val palette = YakaThemeTokens.palette
   val navItems =
     listOf(
       Triple(AppTab.SETUP, R.string.nav_setup, Icons.Rounded.VerifiedUser to Icons.Outlined.VerifiedUser),
+      Triple(AppTab.THEMES, R.string.nav_themes, Icons.Rounded.Palette to Icons.Outlined.Palette),
       Triple(AppTab.TEST, R.string.nav_test, Icons.Rounded.Keyboard to Icons.Outlined.Keyboard),
       Triple(AppTab.TOOLS, R.string.nav_tools, Icons.Rounded.Build to Icons.Outlined.Build),
       Triple(AppTab.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings to Icons.Outlined.Settings),
@@ -143,6 +149,7 @@ fun YakaAppRoot(
             onVoicePermissionResult = onVoicePermissionResult,
             onOpenPrivacy = onOpenPrivacy,
             onClosePrivacy = onClosePrivacy,
+            themeStudioActions = themeStudioActions,
             modifier = Modifier.weight(1f),
           )
         }
@@ -212,6 +219,7 @@ fun YakaAppRoot(
           onVoicePermissionResult = onVoicePermissionResult,
           onOpenPrivacy = onOpenPrivacy,
           onClosePrivacy = onClosePrivacy,
+          themeStudioActions = themeStudioActions,
           modifier = Modifier.fillMaxSize().padding(innerPadding),
         )
       }
@@ -252,6 +260,7 @@ private fun AppTabContent(
   onVoicePermissionResult: () -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
+  themeStudioActions: ThemeStudioActions,
   modifier: Modifier = Modifier,
 ) {
   if (state.showPrivacy) {
@@ -265,6 +274,14 @@ private fun AppTabContent(
           onSelectDefault = onSelectDefaultKeyboard,
           onOpenTest = onOpenTest,
           onOpenSettings = onOpenSettings,
+          modifier = modifier,
+        )
+      AppTab.THEMES ->
+        ThemeStudioScreen(
+          themePrefs = state.themePrefs,
+          previewBitmap = state.themePreviewBitmap,
+          feedback = state.themeFeedback,
+          actions = themeStudioActions,
           modifier = modifier,
         )
       AppTab.TEST ->

@@ -2,7 +2,12 @@ package com.example.ui
 
 import android.Manifest
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
@@ -15,6 +20,12 @@ import com.example.settings.KeyboardLanguage
 import com.example.settings.KeyboardSettings
 import com.example.settings.KeyboardSettingsRepository
 import com.example.settings.ThemeMode
+import com.example.themes.KeyboardBackgroundManager
+import com.example.themes.KeyboardThemeConfig
+import com.example.themes.ThemeImportResult
+import com.example.themes.ThemeJsonCodec
+import com.example.themes.ThemePreferencesState
+import com.example.themes.ThemeRepository
 import com.example.tools.ClipboardHistoryManager
 import com.example.tools.ClipboardItem
 import com.example.tools.QuickTextManager
@@ -27,6 +38,7 @@ import kotlinx.coroutines.launch
 
 enum class AppTab {
   SETUP,
+  THEMES,
   TEST,
   TOOLS,
   SETTINGS,
@@ -37,6 +49,9 @@ data class MainUiState(
   val showPrivacy: Boolean = false,
   val setupStatus: ImeSetupStatus = ImeSetupStatus(),
   val settings: KeyboardSettings = KeyboardSettings(),
+  val themePrefs: ThemePreferencesState = ThemePreferencesState(),
+  val themePreviewBitmap: Bitmap? = null,
+  val themeFeedback: String? = null,
   val shortcuts: List<TextShortcut> = emptyList(),
   val clipboardItems: List<ClipboardItem> = emptyList(),
   val clipboardFeedback: String? = null,
@@ -47,6 +62,8 @@ data class MainUiState(
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
   private val repository = KeyboardSettingsRepository(application.applicationContext)
+  private val themeRepository = ThemeRepository(application.applicationContext)
+  private val backgroundManager = KeyboardBackgroundManager(application.applicationContext)
   private val quickTextManager = QuickTextManager(application.applicationContext)
   private val clipboardManager = ClipboardHistoryManager(application.applicationContext)
 
@@ -59,6 +76,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       repository.settingsFlow.collect { loaded ->
         _uiState.update { it.copy(settings = loaded) }
+      }
+    }
+    viewModelScope.launch {
+      themeRepository.themeStateFlow.collect { loaded ->
+        _uiState.update { it.copy(themePrefs = loaded) }
       }
     }
     viewModelScope.launch {
@@ -88,7 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun selectTab(tab: AppTab) {
-    _uiState.update { it.copy(selectedTab = tab, showPrivacy = false, clipboardFeedback = null) }
+    _uiState.update { it.copy(selectedTab = tab, showPrivacy = false, clipboardFeedback = null, themeFeedback = null) }
   }
 
   fun openPrivacy() {
@@ -209,5 +231,109 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
       clipboardManager.clearAll()
       _uiState.update { it.copy(clipboardFeedback = "Cleared saved clipboard history.") }
     }
+  }
+
+  // ---- Theme Studio ----
+  fun applyTheme(themeId: String) {
+    viewModelScope.launch {
+      themeRepository.applyTheme(themeId)
+      _uiState.update { it.copy(themeFeedback = "Theme applied to Yaka Keyboard.") }
+    }
+  }
+
+  fun saveCustomTheme(theme: KeyboardThemeConfig, applyImmediately: Boolean) {
+    viewModelScope.launch {
+      val saved = themeRepository.saveCustomTheme(theme, applyImmediately)
+      _uiState.update {
+        it.copy(
+          themeFeedback =
+            if (applyImmediately) "Saved and applied \"${saved.name}\"."
+            else "Saved \"${saved.name}\" to My Themes."
+        )
+      }
+    }
+  }
+
+  fun renameCustomTheme(themeId: String, newName: String) {
+    viewModelScope.launch {
+      themeRepository.renameCustomTheme(themeId, newName)
+      _uiState.update { it.copy(themeFeedback = "Theme renamed.") }
+    }
+  }
+
+  fun duplicateTheme(source: KeyboardThemeConfig) {
+    viewModelScope.launch {
+      val copy = themeRepository.duplicateTheme(source)
+      _uiState.update { it.copy(themeFeedback = "Duplicated as \"${copy.name}\".") }
+    }
+  }
+
+  fun deleteCustomTheme(themeId: String) {
+    viewModelScope.launch {
+      themeRepository.deleteCustomTheme(themeId, backgroundManager)
+      _uiState.update { it.copy(themeFeedback = "Custom theme deleted.") }
+    }
+  }
+
+  fun resetThemeToDefault() {
+    viewModelScope.launch {
+      themeRepository.resetToDefault()
+      _uiState.update { it.copy(themeFeedback = "Reset to Yaka Obsidian default.") }
+    }
+  }
+
+  fun setGlobalReducedEffects(enabled: Boolean) {
+    viewModelScope.launch { themeRepository.setGlobalReducedEffects(enabled) }
+  }
+
+  fun importPhotoForTheme(uri: Uri, onImported: (String?) -> Unit) {
+    viewModelScope.launch {
+      val fileName = backgroundManager.importPhoto(uri)
+      if (fileName == null) {
+        _uiState.update { it.copy(themeFeedback = "Could not import image. Please pick another photo.") }
+      } else {
+        _uiState.update { it.copy(themeFeedback = "Background photo imported locally.") }
+      }
+      onImported(fileName)
+    }
+  }
+
+  fun loadThemePreviewBitmap(fileName: String?) {
+    viewModelScope.launch {
+      val bmp = backgroundManager.loadBitmap(fileName)
+      _uiState.update { it.copy(themePreviewBitmap = bmp) }
+    }
+  }
+
+  fun removeThemePhotoFile(fileName: String?) {
+    backgroundManager.deletePhoto(fileName)
+  }
+
+  fun copyThemeJsonToClipboard(json: String) {
+    val cm = getApplication<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    cm?.setPrimaryClip(ClipData.newPlainText("Yaka Theme JSON", json))
+    _uiState.update { it.copy(themeFeedback = "Theme JSON copied to clipboard.") }
+  }
+
+  fun importThemeJson(rawJson: String, onSuccess: (KeyboardThemeConfig) -> Unit) {
+    when (val result = ThemeJsonCodec.importThemeJson(rawJson)) {
+      is ThemeImportResult.Error -> _uiState.update { it.copy(themeFeedback = result.reason) }
+      is ThemeImportResult.Success -> {
+        viewModelScope.launch {
+          val saved = themeRepository.saveCustomTheme(result.theme, applyImmediately = false)
+          _uiState.update { it.copy(themeFeedback = "Imported \"${saved.name}\" into My Themes.") }
+          onSuccess(saved)
+        }
+      }
+    }
+  }
+
+  fun clearThemeFeedback() {
+    _uiState.update { it.copy(themeFeedback = null) }
+  }
+
+  override fun onCleared() {
+    backgroundManager.releaseCache()
+    super.onCleared()
   }
 }

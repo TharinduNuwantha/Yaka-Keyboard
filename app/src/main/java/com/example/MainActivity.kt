@@ -17,6 +17,7 @@ import com.example.settings.ThemeMode
 import com.example.ui.AppTab
 import com.example.ui.MainViewModel
 import com.example.ui.YakaAppRoot
+import com.example.ui.screens.ThemeStudioActions
 import com.example.ui.theme.YakaTheme
 
 class MainActivity : ComponentActivity() {
@@ -73,6 +74,22 @@ class MainActivity : ComponentActivity() {
           onVoicePermissionResult = viewModel::refreshVoiceStatus,
           onOpenPrivacy = viewModel::openPrivacy,
           onClosePrivacy = viewModel::closePrivacy,
+          themeStudioActions =
+            ThemeStudioActions(
+              onApplyTheme = viewModel::applyTheme,
+              onSaveCustomTheme = viewModel::saveCustomTheme,
+              onRenameTheme = viewModel::renameCustomTheme,
+              onDuplicateTheme = viewModel::duplicateTheme,
+              onDeleteTheme = viewModel::deleteCustomTheme,
+              onResetDefault = viewModel::resetThemeToDefault,
+              onToggleGlobalReducedEffects = viewModel::setGlobalReducedEffects,
+              onImportPhoto = viewModel::importPhotoForTheme,
+              onLoadPreviewBitmap = viewModel::loadThemePreviewBitmap,
+              onRemovePhotoFile = viewModel::removeThemePhotoFile,
+              onCopyExportJson = viewModel::copyThemeJsonToClipboard,
+              onImportJson = viewModel::importThemeJson,
+              onClearFeedback = viewModel::clearThemeFeedback,
+            ),
         )
       }
     }

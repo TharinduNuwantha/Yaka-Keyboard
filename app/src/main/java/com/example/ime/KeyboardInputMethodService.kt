@@ -27,6 +27,8 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.ime.ui.KeyboardRootView
 import com.example.settings.KeyboardSettingsRepository
+import com.example.themes.KeyboardBackgroundManager
+import com.example.themes.ThemeRepository
 import com.example.tools.AppSearchManager
 import com.example.tools.ClipboardHistoryManager
 import com.example.tools.EmojiHistoryManager
@@ -62,6 +64,8 @@ class KeyboardInputMethodService :
     get() = savedStateRegistryController.savedStateRegistry
 
   private lateinit var settingsRepository: KeyboardSettingsRepository
+  private lateinit var themeRepository: ThemeRepository
+  private lateinit var backgroundManager: KeyboardBackgroundManager
   private lateinit var quickTextManager: QuickTextManager
   private lateinit var clipboardManager: ClipboardHistoryManager
   private lateinit var emojiHistoryManager: EmojiHistoryManager
@@ -93,6 +97,8 @@ class KeyboardInputMethodService :
     }
 
     settingsRepository = KeyboardSettingsRepository(applicationContext)
+    themeRepository = ThemeRepository(applicationContext)
+    backgroundManager = KeyboardBackgroundManager(applicationContext)
     quickTextManager = QuickTextManager(applicationContext)
     clipboardManager = ClipboardHistoryManager(applicationContext)
     emojiHistoryManager = EmojiHistoryManager(applicationContext)
@@ -111,6 +117,13 @@ class KeyboardInputMethodService :
       settingsRepository.settingsFlow.collect { settings ->
         currentRetentionLimit = settings.clipboardRetentionLimit
         controller.updateSettings(settings)
+      }
+    }
+    serviceScope.launch {
+      themeRepository.themeStateFlow.collect { themePrefs ->
+        val theme = themePrefs.activeTheme
+        val bitmap = backgroundManager.loadBitmap(theme.photoFileName)
+        controller.updateTheme(theme, bitmap)
       }
     }
     serviceScope.launch {
@@ -294,10 +307,12 @@ class KeyboardInputMethodService :
 
   override fun onWindowShown() {
     super.onWindowShown()
+    controller.setKeyboardVisible(true)
     moveLifecycleTo(Lifecycle.State.RESUMED)
   }
 
   override fun onWindowHidden() {
+    controller.setKeyboardVisible(false)
     voiceTypingManager.cancel()
     moveLifecycleTo(Lifecycle.State.CREATED)
     super.onWindowHidden()
@@ -311,6 +326,7 @@ class KeyboardInputMethodService :
 
   override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
     super.onStartInputView(editorInfo, restarting)
+    controller.setKeyboardVisible(true)
     moveLifecycleTo(Lifecycle.State.RESUMED)
     controller.setHasNextInputMethod(hasOtherInputMethod())
     controller.onStartInput(editorInfo, restarting)
@@ -336,6 +352,7 @@ class KeyboardInputMethodService :
   }
 
   override fun onFinishInput() {
+    controller.setKeyboardVisible(false)
     voiceTypingManager.cancel()
     controller.onFinishInput()
     super.onFinishInput()
@@ -344,7 +361,9 @@ class KeyboardInputMethodService :
   override fun onEvaluateFullscreenMode(): Boolean = false
 
   override fun onDestroy() {
+    controller.setKeyboardVisible(false)
     voiceTypingManager.release()
+    backgroundManager.releaseCache()
     controller.onFinishInput()
     serviceScope.cancel()
     moveLifecycleTo(Lifecycle.State.DESTROYED)
