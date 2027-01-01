@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Shield
@@ -42,24 +43,21 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.settings.KeyboardLanguage
 import com.example.settings.KeyboardSettings
-import com.example.ui.theme.AkuraAmber
-import com.example.ui.theme.AkuraAmberMuted
-import com.example.ui.theme.AkuraObsidian
-import com.example.ui.theme.AkuraOutlineSubtle
-import com.example.ui.theme.AkuraSurface
-import com.example.ui.theme.AkuraSurfaceElevated
-import com.example.ui.theme.AkuraTextPrimary
-import com.example.ui.theme.AkuraTextSecondary
+import com.example.settings.ThemeMode
 import com.example.ui.theme.SinhalaSafeFamily
+import com.example.ui.theme.YakaThemeTokens
 
 @Composable
 fun SettingsScreen(
   settings: KeyboardSettings,
   onSelectDefaultLanguage: (KeyboardLanguage) -> Unit,
+  onSelectThemeMode: (ThemeMode) -> Unit,
   onToggleVibration: (Boolean) -> Unit,
   onOpenPrivacy: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = YakaThemeTokens.palette
+
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
       modifier =
@@ -72,35 +70,30 @@ fun SettingsScreen(
       Text(
         text = stringResource(R.string.settings_title),
         style = MaterialTheme.typography.headlineMedium,
-        color = AkuraTextPrimary,
+        color = palette.textPrimary,
       )
 
-      // Default Language Card
+      // Default Language
       Card(
-        colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(20.dp),
         modifier =
-          Modifier.fillMaxWidth().border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(20.dp)),
+          Modifier.fillMaxWidth().border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp)),
       ) {
-        Column(
-          modifier = Modifier.padding(18.dp),
-          verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             Box(
               modifier =
-                Modifier.size(40.dp)
-                  .clip(RoundedCornerShape(12.dp))
-                  .background(AkuraAmberMuted),
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.accentContainer),
               contentAlignment = Alignment.Center,
             ) {
               Icon(
                 imageVector = Icons.Rounded.Language,
                 contentDescription = null,
-                tint = AkuraAmber,
+                tint = palette.accent,
                 modifier = Modifier.size(21.dp),
               )
             }
@@ -108,12 +101,12 @@ fun SettingsScreen(
               Text(
                 text = stringResource(R.string.settings_default_lang),
                 style = MaterialTheme.typography.titleMedium,
-                color = AkuraTextPrimary,
+                color = palette.textPrimary,
               )
               Text(
                 text = stringResource(R.string.settings_default_lang_desc),
                 style = MaterialTheme.typography.bodyMedium,
-                color = AkuraTextSecondary,
+                color = palette.textSecondary,
               )
             }
           }
@@ -122,18 +115,18 @@ fun SettingsScreen(
             modifier =
               Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(AkuraSurfaceElevated)
+                .background(palette.surfaceElevated)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
-            LanguageOptionButton(
+            SegmentedOptionButton(
               label = stringResource(R.string.settings_lang_sinhala),
               selected = settings.defaultLanguage == KeyboardLanguage.SINHALA,
               testTag = "setting_lang_sinhala",
               onClick = { onSelectDefaultLanguage(KeyboardLanguage.SINHALA) },
               modifier = Modifier.weight(1f),
             )
-            LanguageOptionButton(
+            SegmentedOptionButton(
               label = stringResource(R.string.settings_lang_english),
               selected = settings.defaultLanguage == KeyboardLanguage.ENGLISH,
               testTag = "setting_lang_english",
@@ -144,12 +137,83 @@ fun SettingsScreen(
         }
       }
 
-      // Keypress Vibration Card
+      // Appearance (System / Light / Dark)
       Card(
-        colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(20.dp),
         modifier =
-          Modifier.fillMaxWidth().border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(20.dp)),
+          Modifier.fillMaxWidth().border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp)),
+      ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Box(
+              modifier =
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.accentContainer),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.Contrast,
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(21.dp),
+              )
+            }
+            Column {
+              Text(
+                text = stringResource(R.string.settings_theme),
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.textPrimary,
+              )
+              Text(
+                text = stringResource(R.string.settings_theme_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary,
+              )
+            }
+          }
+
+          Row(
+            modifier =
+              Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(palette.surfaceElevated)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            SegmentedOptionButton(
+              label = stringResource(R.string.settings_theme_system),
+              selected = settings.themeMode == ThemeMode.SYSTEM,
+              testTag = "setting_theme_system",
+              onClick = { onSelectThemeMode(ThemeMode.SYSTEM) },
+              modifier = Modifier.weight(1f),
+            )
+            SegmentedOptionButton(
+              label = stringResource(R.string.settings_theme_light),
+              selected = settings.themeMode == ThemeMode.LIGHT,
+              testTag = "setting_theme_light",
+              onClick = { onSelectThemeMode(ThemeMode.LIGHT) },
+              modifier = Modifier.weight(1f),
+            )
+            SegmentedOptionButton(
+              label = stringResource(R.string.settings_theme_dark),
+              selected = settings.themeMode == ThemeMode.DARK,
+              testTag = "setting_theme_dark",
+              onClick = { onSelectThemeMode(ThemeMode.DARK) },
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      }
+
+      // Keypress Vibration
+      Card(
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
+        shape = RoundedCornerShape(20.dp),
+        modifier =
+          Modifier.fillMaxWidth().border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp)),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -158,15 +222,13 @@ fun SettingsScreen(
         ) {
           Box(
             modifier =
-              Modifier.size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(AkuraAmberMuted),
+              Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.accentContainer),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
               imageVector = Icons.Rounded.Vibration,
               contentDescription = null,
-              tint = AkuraAmber,
+              tint = palette.accent,
               modifier = Modifier.size(21.dp),
             )
           }
@@ -174,12 +236,12 @@ fun SettingsScreen(
             Text(
               text = stringResource(R.string.settings_vibration),
               style = MaterialTheme.typography.titleMedium,
-              color = AkuraTextPrimary,
+              color = palette.textPrimary,
             )
             Text(
               text = stringResource(R.string.settings_vibration_desc),
               style = MaterialTheme.typography.bodyMedium,
-              color = AkuraTextSecondary,
+              color = palette.textSecondary,
             )
           }
           Switch(
@@ -187,22 +249,22 @@ fun SettingsScreen(
             onCheckedChange = onToggleVibration,
             colors =
               SwitchDefaults.colors(
-                checkedThumbColor = AkuraObsidian,
-                checkedTrackColor = AkuraAmber,
-                uncheckedTrackColor = AkuraSurfaceElevated,
+                checkedThumbColor = palette.onAccent,
+                checkedTrackColor = palette.accent,
+                uncheckedTrackColor = palette.surfaceElevated,
               ),
             modifier = Modifier.testTag("setting_vibration_switch"),
           )
         }
       }
 
-      // Privacy Information Card
+      // Privacy Information
       Card(
-        colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(20.dp),
         modifier =
           Modifier.fillMaxWidth()
-            .border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(20.dp))
+            .border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp))
             .testTag("settings_privacy_card")
             .clickable(onClick = onOpenPrivacy),
       ) {
@@ -213,15 +275,13 @@ fun SettingsScreen(
         ) {
           Box(
             modifier =
-              Modifier.size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(AkuraAmberMuted),
+              Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.accentContainer),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
               imageVector = Icons.Rounded.Shield,
               contentDescription = null,
-              tint = AkuraAmber,
+              tint = palette.accent,
               modifier = Modifier.size(21.dp),
             )
           }
@@ -229,28 +289,28 @@ fun SettingsScreen(
             Text(
               text = stringResource(R.string.settings_privacy_row),
               style = MaterialTheme.typography.titleMedium,
-              color = AkuraTextPrimary,
+              color = palette.textPrimary,
             )
             Text(
               text = stringResource(R.string.settings_privacy_row_desc),
               style = MaterialTheme.typography.bodyMedium,
-              color = AkuraTextSecondary,
+              color = palette.textSecondary,
             )
           }
           Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = AkuraTextSecondary,
+            tint = palette.textSecondary,
           )
         }
       }
 
-      // Version Card
+      // About Yaka Keyboard
       Card(
-        colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(20.dp),
         modifier =
-          Modifier.fillMaxWidth().border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(20.dp)),
+          Modifier.fillMaxWidth().border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp)),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -259,15 +319,13 @@ fun SettingsScreen(
         ) {
           Box(
             modifier =
-              Modifier.size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(AkuraSurfaceElevated),
+              Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.surfaceElevated),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
               imageVector = Icons.Rounded.Info,
               contentDescription = null,
-              tint = AkuraTextSecondary,
+              tint = palette.textSecondary,
               modifier = Modifier.size(21.dp),
             )
           }
@@ -275,13 +333,13 @@ fun SettingsScreen(
             Text(
               text = stringResource(R.string.settings_about),
               style = MaterialTheme.typography.titleMedium,
-              color = AkuraTextPrimary,
+              color = palette.textPrimary,
               fontFamily = SinhalaSafeFamily,
             )
             Text(
               text = stringResource(R.string.settings_about_desc),
               style = MaterialTheme.typography.bodyMedium,
-              color = AkuraTextSecondary,
+              color = palette.textSecondary,
             )
           }
         }
@@ -293,29 +351,31 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun LanguageOptionButton(
+private fun SegmentedOptionButton(
   label: String,
   selected: Boolean,
   testTag: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = YakaThemeTokens.palette
   Box(
     modifier =
       modifier
         .height(48.dp)
         .clip(RoundedCornerShape(11.dp))
-        .background(if (selected) AkuraAmber else Color.Transparent)
+        .background(if (selected) palette.accent else Color.Transparent)
         .testTag(testTag)
         .clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
     Text(
       text = label,
-      color = if (selected) AkuraObsidian else AkuraTextSecondary,
+      color = if (selected) palette.onAccent else palette.textSecondary,
       style = MaterialTheme.typography.labelLarge,
       fontWeight = FontWeight.SemiBold,
       fontFamily = SinhalaSafeFamily,
+      maxLines = 1,
     )
   }
 }

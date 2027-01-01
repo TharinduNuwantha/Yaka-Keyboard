@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,19 +29,25 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardReturn
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.KeyboardHide
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -57,21 +63,11 @@ import com.example.ime.EnterAction
 import com.example.ime.InputFieldMode
 import com.example.ime.KeyboardUiState
 import com.example.settings.KeyboardLanguage
-import com.example.ui.theme.AkuraAmber
-import com.example.ui.theme.AkuraAmberMuted
-import com.example.ui.theme.AkuraAmberOnContainer
-import com.example.ui.theme.AkuraObsidian
-import com.example.ui.theme.AkuraOutlineSubtle
-import com.example.ui.theme.AkuraTextPrimary
-import com.example.ui.theme.AkuraTextSecondary
-import com.example.ui.theme.AkuraTextTertiary
-import com.example.ui.theme.KeyCapBorder
-import com.example.ui.theme.KeyCapFunction
-import com.example.ui.theme.KeyCapFunctionPressed
-import com.example.ui.theme.KeyCapNormal
-import com.example.ui.theme.KeyCapPressed
-import com.example.ui.theme.KeyStripBg
 import com.example.ui.theme.SinhalaSafeFamily
+import com.example.ui.theme.YakaThemeTokens
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -80,23 +76,24 @@ fun KeyCap(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   onLongClick: (() -> Unit)? = null,
-  backgroundColor: Color = KeyCapNormal,
-  pressedColor: Color = KeyCapPressed,
-  textColor: Color = AkuraTextPrimary,
-  borderColor: Color = KeyCapBorder,
+  backgroundColor: Color = YakaThemeTokens.palette.keyCapNormal,
+  pressedColor: Color = YakaThemeTokens.palette.keyCapPressed,
+  textColor: Color = YakaThemeTokens.palette.textPrimary,
+  borderColor: Color = YakaThemeTokens.palette.keyCapBorder,
   fontSize: TextUnit = 20.sp,
   fontWeight: FontWeight = FontWeight.Medium,
-  height: Dp = 48.dp,
-  cornerRadius: Dp = 9.dp,
+  height: Dp = 49.dp,
+  cornerRadius: Dp = 10.dp,
   subtitle: String? = null,
   testTag: String? = null,
   accessibilityLabel: String = label,
 ) {
+  val palette = YakaThemeTokens.palette
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
     targetValue = if (isPressed) 0.94f else 1f,
-    animationSpec = spring(stiffness = 700f),
+    animationSpec = spring(stiffness = 750f),
     label = "key_scale",
   )
   val bgColor by animateColorAsState(
@@ -112,7 +109,11 @@ fun KeyCap(
         .scale(scale)
         .clip(shape)
         .background(bgColor)
-        .border(width = 0.5.dp, color = if (isPressed) AkuraAmber.copy(alpha = 0.55f) else borderColor, shape = shape)
+        .border(
+          width = if (isPressed) 1.dp else 0.75.dp,
+          color = if (isPressed) palette.accent.copy(alpha = 0.7f) else borderColor,
+          shape = shape,
+        )
         .semantics { contentDescription = accessibilityLabel }
         .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
         .combinedClickable(
@@ -134,8 +135,9 @@ fun KeyCap(
     if (subtitle != null) {
       Text(
         text = subtitle,
-        color = AkuraTextTertiary,
+        color = palette.textTertiary,
         fontSize = 9.sp,
+        fontWeight = FontWeight.Medium,
         modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 5.dp),
       )
     }
@@ -150,20 +152,21 @@ fun IconKeyCap(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   onLongClick: (() -> Unit)? = null,
-  backgroundColor: Color = KeyCapFunction,
-  pressedColor: Color = KeyCapFunctionPressed,
-  iconTint: Color = AkuraTextPrimary,
-  borderColor: Color = AkuraOutlineSubtle,
-  height: Dp = 48.dp,
-  cornerRadius: Dp = 9.dp,
+  backgroundColor: Color = YakaThemeTokens.palette.keyCapFunction,
+  pressedColor: Color = YakaThemeTokens.palette.keyCapFunctionPressed,
+  iconTint: Color = YakaThemeTokens.palette.textPrimary,
+  borderColor: Color = YakaThemeTokens.palette.keyCapBorder,
+  height: Dp = 49.dp,
+  cornerRadius: Dp = 10.dp,
   iconSize: Dp = 21.dp,
   testTag: String? = null,
 ) {
+  val palette = YakaThemeTokens.palette
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
     targetValue = if (isPressed) 0.94f else 1f,
-    animationSpec = spring(stiffness = 700f),
+    animationSpec = spring(stiffness = 750f),
     label = "icon_key_scale",
   )
   val bgColor by animateColorAsState(
@@ -179,7 +182,11 @@ fun IconKeyCap(
         .scale(scale)
         .clip(shape)
         .background(bgColor)
-        .border(width = 0.5.dp, color = if (isPressed) AkuraAmber.copy(alpha = 0.55f) else borderColor, shape = shape)
+        .border(
+          width = if (isPressed) 1.dp else 0.75.dp,
+          color = if (isPressed) palette.accent.copy(alpha = 0.7f) else borderColor,
+          shape = shape,
+        )
         .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
         .combinedClickable(
           interactionSource = interactionSource,
@@ -198,13 +205,92 @@ fun IconKeyCap(
   }
 }
 
+/** Backspace key cap supporting both single tap and smooth press-and-hold repeat deletion. */
+@Composable
+fun RepeatableIconKeyCap(
+  icon: ImageVector,
+  contentDescription: String,
+  onTrigger: () -> Unit,
+  modifier: Modifier = Modifier,
+  height: Dp = 49.dp,
+  cornerRadius: Dp = 10.dp,
+  testTag: String? = null,
+) {
+  val palette = YakaThemeTokens.palette
+  val latestTrigger by rememberUpdatedState(onTrigger)
+  var isPressed by remember { mutableStateOf(false) }
+  val scale by animateFloatAsState(
+    targetValue = if (isPressed) 0.93f else 1f,
+    animationSpec = spring(stiffness = 750f),
+    label = "repeat_key_scale",
+  )
+  val bgColor by animateColorAsState(
+    targetValue = if (isPressed) palette.keyCapFunctionPressed else palette.keyCapFunction,
+    label = "repeat_key_bg",
+  )
+  val shape = RoundedCornerShape(cornerRadius)
+
+  Box(
+    modifier =
+      modifier
+        .height(height)
+        .scale(scale)
+        .clip(shape)
+        .background(bgColor)
+        .border(
+          width = if (isPressed) 1.dp else 0.75.dp,
+          color = if (isPressed) palette.accent.copy(alpha = 0.7f) else palette.keyCapBorder,
+          shape = shape,
+        )
+        .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+        .semantics { this.contentDescription = contentDescription }
+        .pointerInput(Unit) {
+          detectTapGestures(
+            onPress = {
+              isPressed = true
+              latestTrigger()
+              var repeatActive = false
+              try {
+                coroutineScope {
+                  val repeatJob = launch {
+                    delay(380L)
+                    repeatActive = true
+                    while (true) {
+                      latestTrigger()
+                      delay(58L)
+                    }
+                  }
+                  tryAwaitRelease()
+                  repeatJob.cancel()
+                }
+              } finally {
+                if (repeatActive) {
+                  // Ensure clean state reset after hold release
+                }
+                isPressed = false
+              }
+            }
+          )
+        },
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = null,
+      tint = palette.textPrimary,
+      modifier = Modifier.size(21.dp),
+    )
+  }
+}
+
 @Composable
 fun EnterKeyCap(
   enterAction: EnterAction,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  height: Dp = 48.dp,
+  height: Dp = 49.dp,
 ) {
+  val palette = YakaThemeTokens.palette
   val icon =
     when (enterAction) {
       EnterAction.DONE -> Icons.Rounded.Check
@@ -220,10 +306,10 @@ fun EnterKeyCap(
     contentDescription = stringResource(R.string.cd_enter),
     onClick = onClick,
     modifier = modifier,
-    backgroundColor = AkuraAmber,
-    pressedColor = AkuraAmber.copy(alpha = 0.8f),
-    iconTint = AkuraObsidian,
-    borderColor = AkuraAmber,
+    backgroundColor = palette.accent,
+    pressedColor = palette.accentSecondary,
+    iconTint = palette.onAccent,
+    borderColor = palette.accent,
     height = height,
     testTag = "key_enter",
   )
@@ -235,26 +321,25 @@ fun SuggestionStrip(
   onSelectSuggestion: (String) -> Unit,
   onToggleLanguage: () -> Unit,
   onShortcut: (String) -> Unit,
+  onHideKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val canToggleLang =
-    state.fieldMode != InputFieldMode.PASSWORD &&
-      state.fieldMode != InputFieldMode.NUMBER &&
-      state.fieldMode != InputFieldMode.PHONE
+  val palette = YakaThemeTokens.palette
+  val canToggleLang = !state.isSecureField && !state.isNumericPad
 
   Row(
     modifier =
       modifier
         .fillMaxWidth()
         .height(50.dp)
-        .background(KeyStripBg)
-        .border(width = 0.5.dp, color = AkuraOutlineSubtle)
+        .background(palette.keyStripBg)
+        .border(width = 0.5.dp, color = palette.outlineSubtle)
         .padding(horizontal = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
       when {
-        state.fieldMode == InputFieldMode.PASSWORD -> {
+        state.isSecureField -> {
           Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -263,12 +348,17 @@ fun SuggestionStrip(
             Icon(
               imageVector = Icons.Rounded.Lock,
               contentDescription = null,
-              tint = AkuraTextTertiary,
+              tint = palette.textTertiary,
               modifier = Modifier.size(15.dp),
             )
             Text(
-              text = "Secure password • Transliteration off",
-              color = AkuraTextSecondary,
+              text =
+                if (state.fieldMode == InputFieldMode.NUMBER_PASSWORD) {
+                  "Secure PIN • No logging"
+                } else {
+                  "Secure password • Transliteration off"
+                },
+              color = palette.textSecondary,
               fontSize = 12.sp,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -287,33 +377,31 @@ fun SuggestionStrip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
-            // Active Roman input indicator pill
             Box(
               modifier =
                 Modifier.clip(RoundedCornerShape(8.dp))
-                  .background(KeyCapFunction)
-                  .border(0.5.dp, AkuraOutlineSubtle, RoundedCornerShape(8.dp))
+                  .background(palette.keyCapFunction)
+                  .border(0.5.dp, palette.outlineSubtle, RoundedCornerShape(8.dp))
                   .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
               Text(
                 text = state.composingRaw,
-                color = AkuraTextSecondary,
+                color = palette.textSecondary,
                 fontSize = 12.sp,
                 maxLines = 1,
               )
             }
 
-            // Transliterated Sinhala candidates (plus raw English escape hatch last)
             state.suggestions.forEachIndexed { index, candidate ->
               val isPrimary = index == 0
               Box(
                 modifier =
                   Modifier.minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (isPrimary) AkuraAmberMuted else KeyCapNormal)
+                    .background(if (isPrimary) palette.accentContainer else palette.keyCapNormal)
                     .border(
-                      width = if (isPrimary) 1.dp else 0.5.dp,
-                      color = if (isPrimary) AkuraAmber else KeyCapBorder,
+                      width = if (isPrimary) 1.dp else 0.75.dp,
+                      color = if (isPrimary) palette.accent else palette.keyCapBorder,
                       shape = RoundedCornerShape(10.dp),
                     )
                     .testTag("suggestion_chip_$index")
@@ -323,7 +411,7 @@ fun SuggestionStrip(
               ) {
                 Text(
                   text = candidate,
-                  color = if (isPrimary) AkuraAmberOnContainer else AkuraTextPrimary,
+                  color = if (isPrimary) palette.onAccentContainer else palette.textPrimary,
                   fontSize = 15.sp,
                   fontWeight = if (isPrimary) FontWeight.SemiBold else FontWeight.Normal,
                   fontFamily = SinhalaSafeFamily,
@@ -340,19 +428,23 @@ fun SuggestionStrip(
             modifier = Modifier.padding(horizontal = 6.dp),
           ) {
             Box(
-              modifier = Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(
-                if (state.isTransliterationActive) AkuraAmber else AkuraTextTertiary
-              )
+              modifier =
+                Modifier.size(7.dp)
+                  .clip(RoundedCornerShape(4.dp))
+                  .background(
+                    if (state.isTransliterationActive) palette.accent else palette.textTertiary
+                  )
             )
             Text(
               text =
                 if (state.isTransliterationActive) {
-                  "සිංහල • Type Singlish"
+                  "යකා • සිංහල (Singlish)"
                 } else {
-                  "Akurā • English"
+                  "Yaka • English"
                 },
-              color = AkuraTextSecondary,
+              color = palette.textSecondary,
               fontSize = 12.sp,
+              fontWeight = FontWeight.Medium,
               fontFamily = SinhalaSafeFamily,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -366,11 +458,31 @@ fun SuggestionStrip(
       Spacer(modifier = Modifier.width(6.dp))
       LanguageTogglePill(language = state.language, onClick = onToggleLanguage)
     }
+
+    if (state.composingRaw.isEmpty()) {
+      Box(
+        modifier =
+          Modifier.minimumInteractiveComponentSize()
+            .size(36.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .testTag("key_hide_keyboard")
+            .clickable(onClick = onHideKeyboard),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.KeyboardHide,
+          contentDescription = stringResource(R.string.cd_hide_keyboard),
+          tint = palette.textTertiary,
+          modifier = Modifier.size(19.dp),
+        )
+      }
+    }
   }
 }
 
 @Composable
 private fun ShortcutChipRow(items: List<String>, onSelect: (String) -> Unit) {
+  val palette = YakaThemeTokens.palette
   Row(
     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -381,17 +493,17 @@ private fun ShortcutChipRow(items: List<String>, onSelect: (String) -> Unit) {
         modifier =
           Modifier.minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(8.dp))
-            .background(KeyCapNormal)
-            .border(0.5.dp, KeyCapBorder, RoundedCornerShape(8.dp))
+            .background(palette.keyCapNormal)
+            .border(0.75.dp, palette.keyCapBorder, RoundedCornerShape(8.dp))
             .clickable { onSelect(snippet) }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
       ) {
         Text(
           text = snippet,
-          color = AkuraAmberOnContainer,
+          color = palette.onAccentContainer,
           fontSize = 13.sp,
-          fontWeight = FontWeight.Medium,
+          fontWeight = FontWeight.SemiBold,
           maxLines = 1,
         )
       }
@@ -401,16 +513,26 @@ private fun ShortcutChipRow(items: List<String>, onSelect: (String) -> Unit) {
 
 @Composable
 fun LanguageTogglePill(language: KeyboardLanguage, onClick: () -> Unit) {
+  val palette = YakaThemeTokens.palette
   val cd = stringResource(R.string.cd_language_switch)
   val isSinhala = language == KeyboardLanguage.SINHALA
+
+  val sinhalaBg by animateColorAsState(
+    targetValue = if (isSinhala) palette.accent else Color.Transparent,
+    label = "lang_si_bg",
+  )
+  val englishBg by animateColorAsState(
+    targetValue = if (!isSinhala) palette.accent else Color.Transparent,
+    label = "lang_en_bg",
+  )
 
   Row(
     modifier =
       Modifier.minimumInteractiveComponentSize()
-        .height(36.dp)
-        .clip(RoundedCornerShape(18.dp))
-        .background(KeyCapNormal)
-        .border(1.dp, AkuraAmber.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+        .height(34.dp)
+        .clip(RoundedCornerShape(17.dp))
+        .background(palette.keyCapNormal)
+        .border(1.dp, palette.accent.copy(alpha = 0.7f), RoundedCornerShape(17.dp))
         .semantics { contentDescription = cd }
         .testTag("key_language_toggle")
         .clickable(onClick = onClick)
@@ -420,14 +542,14 @@ fun LanguageTogglePill(language: KeyboardLanguage, onClick: () -> Unit) {
     Box(
       modifier =
         Modifier.fillMaxHeight()
-          .clip(RoundedCornerShape(15.dp))
-          .background(if (isSinhala) AkuraAmber else Color.Transparent)
+          .clip(RoundedCornerShape(14.dp))
+          .background(sinhalaBg)
           .padding(horizontal = 9.dp),
       contentAlignment = Alignment.Center,
     ) {
       Text(
         text = "සිං",
-        color = if (isSinhala) AkuraObsidian else AkuraTextSecondary,
+        color = if (isSinhala) palette.onAccent else palette.textSecondary,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = SinhalaSafeFamily,
@@ -436,14 +558,14 @@ fun LanguageTogglePill(language: KeyboardLanguage, onClick: () -> Unit) {
     Box(
       modifier =
         Modifier.fillMaxHeight()
-          .clip(RoundedCornerShape(15.dp))
-          .background(if (!isSinhala) AkuraAmber else Color.Transparent)
+          .clip(RoundedCornerShape(14.dp))
+          .background(englishBg)
           .padding(horizontal = 9.dp),
       contentAlignment = Alignment.Center,
     ) {
       Text(
         text = "EN",
-        color = if (!isSinhala) AkuraObsidian else AkuraTextSecondary,
+        color = if (!isSinhala) palette.onAccent else palette.textSecondary,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
       )

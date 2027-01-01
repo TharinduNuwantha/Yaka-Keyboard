@@ -1,6 +1,7 @@
 package com.example.ime
 
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import com.example.settings.KeyboardLanguage
@@ -19,6 +20,8 @@ interface TextInputTarget {
   fun setComposingText(text: CharSequence, newCursorPosition: Int = 1)
 
   fun finishComposingText()
+
+  fun getSelectedText(): CharSequence?
 
   fun getTextBeforeCursor(n: Int): CharSequence?
 
@@ -44,8 +47,9 @@ class InputConnectionTarget(private val provider: () -> InputConnection?) : Text
     provider()?.finishComposingText()
   }
 
-  override fun getTextBeforeCursor(n: Int): CharSequence? =
-    provider()?.getTextBeforeCursor(n, 0)
+  override fun getSelectedText(): CharSequence? = provider()?.getSelectedText(0)
+
+  override fun getTextBeforeCursor(n: Int): CharSequence? = provider()?.getTextBeforeCursor(n, 0)
 
   override fun deleteSurroundingText(beforeLength: Int, afterLength: Int) {
     provider()?.deleteSurroundingText(beforeLength, afterLength)
@@ -53,12 +57,8 @@ class InputConnectionTarget(private val provider: () -> InputConnection?) : Text
 
   override fun sendDeleteKeyEvent() {
     val ic = provider() ?: return
-    ic.sendKeyEvent(
-      android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL)
-    )
-    ic.sendKeyEvent(
-      android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL)
-    )
+    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
   }
 
   override fun performEditorAction(imeAction: Int): Boolean =
@@ -66,23 +66,20 @@ class InputConnectionTarget(private val provider: () -> InputConnection?) : Text
 
   override fun sendEnterKeyEvent() {
     val ic = provider() ?: return
-    ic.sendKeyEvent(
-      android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER)
-    )
-    ic.sendKeyEvent(
-      android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER)
-    )
+    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
   }
 }
 
 /**
- * Core keyboard state machine managing field detection, Sinhala Singlish composing &
- * transliteration, Unicode-safe backspace, punctuation committing, shift, and layouts.
- * Never logs or persists user-typed content.
+ * Core keyboard state machine managing smart field detection, Sinhala Singlish composing &
+ * transliteration, Unicode-safe backspace, selection awareness, punctuation committing, shift,
+ * and layouts. Never logs or persists user-typed content.
  */
 class KeyboardController(
   private val target: TextInputTarget,
   private val onSwitchIme: () -> Unit = {},
+  private val onHideKeyboard: () -> Unit = {},
 ) {
 
   private val _state = MutableStateFlow(KeyboardUiState())
@@ -92,16 +89,15 @@ class KeyboardController(
 
   fun updateSettings(settings: KeyboardSettings) {
     _state.update { current ->
-      val updatedLang =
-        if (current.fieldMode == InputFieldMode.TEXT && current.composingRaw.isEmpty()) {
-          current.language
-        } else {
-          current.language
-        }
+      val shouldSyncActiveLang =
+        current.fieldMode == InputFieldMode.TEXT &&
+          current.composingRaw.isEmpty() &&
+          current.preferredLanguage != settings.defaultLanguage
       current.copy(
         preferredLanguage = settings.defaultLanguage,
         hapticFeedbackEnabled = settings.hapticFeedbackEnabled,
-        language = updatedLang,
+        themeMode = settings.themeMode,
+        language = if (shouldSyncActiveLang) settings.defaultLanguage else current.language,
       )
     }
   }
@@ -110,13 +106,22 @@ class KeyboardController(
     _state.update { it.copy(hasNextInputMethod = hasNext) }
   }
 
-  fun onStartInput(editorInfo: EditorInfo?) {
-    val mode = detectFieldMode(editorInfo?.inputType ?: InputType.TYPE_CLASS_TEXT)
+  fun onStartInput(editorInfo: EditorInfo?, restarting: Boolean = false) {
+    val inputType = editorInfo?.inputType ?: InputType.TYPE_CLASS_TEXT
+    val mode = detectFieldMode(inputType)
     val enterAction = detectEnterAction(editorInfo)
+
+    // Preserve active composing session if Android simply restarted the same editor.
+    if (restarting && mode == _state.value.fieldMode && _state.value.composingRaw.isNotEmpty()) {
+      _state.update { it.copy(enterAction = enterAction) }
+      return
+    }
+
     val initialLang =
       when (mode) {
         InputFieldMode.TEXT -> _state.value.preferredLanguage
         InputFieldMode.PASSWORD,
+        InputFieldMode.NUMBER_PASSWORD,
         InputFieldMode.EMAIL,
         InputFieldMode.URL,
         InputFieldMode.NUMBER,
@@ -135,15 +140,38 @@ class KeyboardController(
     }
   }
 
+  /** Clears stale composing state if the user moves the cursor outside the composing span. */
+  fun onSelectionChanged(
+    newSelStart: Int,
+    newSelEnd: Int,
+    candidatesStart: Int,
+    candidatesEnd: Int,
+  ) {
+    if (_state.value.composingRaw.isEmpty()) return
+    val cursorLeftComposingSpan =
+      candidatesStart == -1 ||
+        candidatesEnd == -1 ||
+        newSelStart < candidatesStart ||
+        newSelEnd > candidatesEnd ||
+        newSelStart != newSelEnd
+    if (cursorLeftComposingSpan) {
+      _state.update { it.copy(composingRaw = "", suggestions = emptyList()) }
+    }
+  }
+
   fun onFinishInput() {
-    // Discard any transient composing state immediately on input finish for privacy.
+    // Immediately discard any transient composing state on input finish for privacy.
     _state.update { it.copy(composingRaw = "", suggestions = emptyList()) }
   }
 
   fun onCharacterKey(rawChar: String) {
     val current = _state.value
 
-    if (current.layout == KeyboardLayout.LETTERS && current.isTransliterationActive && isAsciiLetter(rawChar)) {
+    if (
+      current.layout == KeyboardLayout.LETTERS &&
+        current.isTransliterationActive &&
+        isAsciiLetter(rawChar)
+    ) {
       val nextRaw = current.composingRaw + rawChar
       val candidates = SinhalaTransliterator.getCandidates(nextRaw)
       val preview = candidates.firstOrNull() ?: nextRaw
@@ -212,7 +240,9 @@ class KeyboardController(
     if (current.composingRaw.isNotEmpty()) {
       val nextRaw = current.composingRaw.dropLast(1)
       if (nextRaw.isEmpty()) {
-        _state.update { it.copy(composingRaw = "", suggestions = emptyList()) }
+        _state.update {
+          it.copy(composingRaw = "", suggestions = emptyList(), shiftState = ShiftState.OFF)
+        }
         target.setComposingText("", 1)
         target.finishComposingText()
       } else {
@@ -224,7 +254,14 @@ class KeyboardController(
       return
     }
 
-    // Unicode-aware deletion for committed Sinhala combining sequences & emojis
+    // If text is actively highlighted, replace the selection cleanly instead of deleting before it.
+    val selected = target.getSelectedText()
+    if (!selected.isNullOrEmpty()) {
+      target.commitText("", 1)
+      return
+    }
+
+    // Unicode-aware deletion for committed Sinhala combining sequences & emojis.
     val before = target.getTextBeforeCursor(16)
     if (!before.isNullOrEmpty()) {
       val deleteLen = UnicodeGraphemeHelper.lengthOfLastGraphemeCluster(before)
@@ -251,10 +288,7 @@ class KeyboardController(
 
   fun onToggleLanguage() {
     val current = _state.value
-    if (current.fieldMode == InputFieldMode.PASSWORD ||
-      current.fieldMode == InputFieldMode.NUMBER ||
-      current.fieldMode == InputFieldMode.PHONE
-    ) {
+    if (current.isSecureField || current.isNumericPad) {
       return
     }
     if (current.composingRaw.isNotEmpty()) {
@@ -320,6 +354,13 @@ class KeyboardController(
     onSwitchIme()
   }
 
+  fun onDismissKeyboard() {
+    if (_state.value.composingRaw.isNotEmpty()) {
+      commitActiveComposing()
+    }
+    onHideKeyboard()
+  }
+
   private fun commitActiveComposing() {
     val current = _state.value
     if (current.composingRaw.isEmpty()) return
@@ -336,12 +377,13 @@ class KeyboardController(
       currentImeActionId = EditorInfo.IME_ACTION_NONE
       return EnterAction.ENTER
     }
-    val action = editorInfo.imeOptions and EditorInfo.IME_MASK_ACTION
+    val isMultiLine = (editorInfo.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
     val noEnterAction = (editorInfo.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
-    if (noEnterAction) {
+    if (isMultiLine || noEnterAction) {
       currentImeActionId = EditorInfo.IME_ACTION_NONE
       return EnterAction.ENTER
     }
+    val action = editorInfo.imeOptions and EditorInfo.IME_MASK_ACTION
     return when (action) {
       EditorInfo.IME_ACTION_SEARCH -> {
         currentImeActionId = action
@@ -378,7 +420,7 @@ class KeyboardController(
         InputType.TYPE_CLASS_NUMBER,
         InputType.TYPE_CLASS_DATETIME -> {
           if (variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) {
-            InputFieldMode.PASSWORD
+            InputFieldMode.NUMBER_PASSWORD
           } else {
             InputFieldMode.NUMBER
           }

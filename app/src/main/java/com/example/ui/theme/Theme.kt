@@ -1,41 +1,83 @@
 package com.example.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
+import com.example.settings.ThemeMode
 
-private val AkuraDarkColorScheme =
-  darkColorScheme(
-    primary = AkuraAmber,
-    onPrimary = AkuraObsidian,
-    primaryContainer = AkuraAmberMuted,
-    onPrimaryContainer = AkuraAmberOnContainer,
-    secondary = AkuraAmberBright,
-    onSecondary = AkuraObsidian,
-    secondaryContainer = AkuraSurfaceElevated,
-    onSecondaryContainer = AkuraTextPrimary,
-    tertiary = AkuraSuccess,
-    onTertiary = AkuraObsidian,
-    tertiaryContainer = AkuraSuccessContainer,
-    onTertiaryContainer = AkuraSuccess,
-    background = AkuraObsidian,
-    onBackground = AkuraTextPrimary,
-    surface = AkuraCharcoal,
-    onSurface = AkuraTextPrimary,
-    surfaceVariant = AkuraSurface,
-    onSurfaceVariant = AkuraTextSecondary,
-    surfaceContainerLowest = AkuraObsidian,
-    surfaceContainerLow = AkuraCharcoal,
-    surfaceContainer = AkuraSurface,
-    surfaceContainerHigh = AkuraSurfaceElevated,
-    outline = AkuraOutline,
-    outlineVariant = AkuraOutlineSubtle,
-  )
+val LocalYakaPalette = staticCompositionLocalOf { YakaDarkPalette }
 
-val AkuraShapes =
+object YakaThemeTokens {
+  val palette: YakaPalette
+    @Composable @ReadOnlyComposable get() = LocalYakaPalette.current
+}
+
+private fun YakaPalette.toMaterialColorScheme() =
+  if (isDark) {
+    darkColorScheme(
+      primary = accent,
+      onPrimary = onAccent,
+      primaryContainer = accentContainer,
+      onPrimaryContainer = onAccentContainer,
+      secondary = accentSecondary,
+      onSecondary = onAccent,
+      secondaryContainer = surfaceElevated,
+      onSecondaryContainer = textPrimary,
+      tertiary = success,
+      onTertiary = onAccent,
+      tertiaryContainer = successContainer,
+      onTertiaryContainer = success,
+      background = background,
+      onBackground = textPrimary,
+      surface = surfaceLow,
+      onSurface = textPrimary,
+      surfaceVariant = surface,
+      onSurfaceVariant = textSecondary,
+      surfaceContainerLowest = background,
+      surfaceContainerLow = surfaceLow,
+      surfaceContainer = surface,
+      surfaceContainerHigh = surfaceElevated,
+      outline = outline,
+      outlineVariant = outlineSubtle,
+    )
+  } else {
+    lightColorScheme(
+      primary = accent,
+      onPrimary = onAccent,
+      primaryContainer = accentContainer,
+      onPrimaryContainer = onAccentContainer,
+      secondary = accentSecondary,
+      onSecondary = onAccent,
+      secondaryContainer = surfaceElevated,
+      onSecondaryContainer = textPrimary,
+      tertiary = success,
+      onTertiary = onAccent,
+      tertiaryContainer = successContainer,
+      onTertiaryContainer = success,
+      background = background,
+      onBackground = textPrimary,
+      surface = surfaceLow,
+      onSurface = textPrimary,
+      surfaceVariant = surface,
+      onSurfaceVariant = textSecondary,
+      surfaceContainerLowest = surface,
+      surfaceContainerLow = surfaceLow,
+      surfaceContainer = surface,
+      surfaceContainerHigh = surfaceElevated,
+      outline = outline,
+      outlineVariant = outlineSubtle,
+    )
+  }
+
+val YakaShapes =
   Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
@@ -44,11 +86,24 @@ val AkuraShapes =
   )
 
 @Composable
-fun AkuraTheme(content: @Composable () -> Unit) {
-  MaterialTheme(
-    colorScheme = AkuraDarkColorScheme,
-    typography = AkuraTypography,
-    shapes = AkuraShapes,
-    content = content,
-  )
+fun YakaTheme(
+  themeMode: ThemeMode = ThemeMode.SYSTEM,
+  content: @Composable () -> Unit,
+) {
+  val useDark =
+    when (themeMode) {
+      ThemeMode.SYSTEM -> isSystemInDarkTheme()
+      ThemeMode.LIGHT -> false
+      ThemeMode.DARK -> true
+    }
+  val palette = if (useDark) YakaDarkPalette else YakaLightPalette
+
+  CompositionLocalProvider(LocalYakaPalette provides palette) {
+    MaterialTheme(
+      colorScheme = palette.toMaterialColorScheme(),
+      typography = YakaTypography,
+      shapes = YakaShapes,
+      content = content,
+    )
+  }
 }

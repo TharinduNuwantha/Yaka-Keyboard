@@ -8,6 +8,7 @@ import com.example.ime.ImeStatusHelper
 import com.example.settings.KeyboardLanguage
 import com.example.settings.KeyboardSettings
 import com.example.settings.KeyboardSettingsRepository
+import com.example.settings.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,5 +67,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
   fun setHapticFeedbackEnabled(enabled: Boolean) {
     viewModelScope.launch { repository.setHapticFeedbackEnabled(enabled) }
+  }
+
+  fun setThemeMode(mode: ThemeMode) {
+    viewModelScope.launch { repository.setThemeMode(mode) }
   }
 }

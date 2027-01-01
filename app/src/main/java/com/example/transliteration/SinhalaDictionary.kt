@@ -3,12 +3,14 @@ package com.example.transliteration
 /**
  * Curated offline dictionary of high-frequency Sri Lankan Sinhala words mapped from
  * common Roman/Singlish spellings. Keeps lookup strictly local and O(1).
+ *
+ * Add new words by appending `"singlish" to listOf("සිංහල", "alternate")` below.
  */
 object SinhalaDictionary {
 
   val exactWords: Map<String, List<String>> =
     mapOf(
-      // Requested core examples & greetings
+      // Greetings & polite phrases
       "ayubowan" to listOf("ආයුබෝවන්"),
       "aayubowan" to listOf("ආයුබෝවන්"),
       "ayubovan" to listOf("ආයුබෝවන්"),
@@ -20,6 +22,7 @@ object SinhalaDictionary {
       "dawasakma" to listOf("දවසක්ම"),
       "udasanak" to listOf("උදෑසනක්"),
       "udaasanak" to listOf("උදෑසනක්"),
+      "udaesanak" to listOf("උදෑසනක්"),
       "rathriyak" to listOf("රාත්‍රියක්"),
       "sawanak" to listOf("සැන්දෑවක්"),
       "sandawak" to listOf("සැන්දෑවක්"),
@@ -45,11 +48,15 @@ object SinhalaDictionary {
       "oya" to listOf("ඔයා", "ඔය"),
       "oyaa" to listOf("ඔයා"),
       "oyage" to listOf("ඔයාගේ", "ඔයාගෙ"),
+      "oyaage" to listOf("ඔයාගේ", "ඔයාගෙ"),
       "oyata" to listOf("ඔයාට"),
+      "oyaata" to listOf("ඔයාට"),
       "oyala" to listOf("ඔයාලා", "ඔයාල"),
       "oyalage" to listOf("ඔයාලගේ"),
       "eya" to listOf("එයා"),
+      "eyaa" to listOf("එයා"),
       "eyage" to listOf("එයාගේ"),
+      "eyaage" to listOf("එයාගේ"),
       "eyata" to listOf("එයාට"),
       "eyala" to listOf("එයාලා"),
       "eyalage" to listOf("එයාලගේ"),
@@ -58,6 +65,7 @@ object SinhalaDictionary {
       "obata" to listOf("ඔබට"),
       "obathuma" to listOf("ඔබතුමා"),
       "meya" to listOf("මෙයා"),
+      "meyaa" to listOf("මෙයා"),
       "meka" to listOf("මේක", "මෙක"),
       "eka" to listOf("එක", "ඒක"),
       "eeka" to listOf("ඒක"),
@@ -65,11 +73,15 @@ object SinhalaDictionary {
       "me" to listOf("මේ", "මෙ"),
       "mehe" to listOf("මෙහේ"),
       "ehe" to listOf("එහේ"),
+      "ehema" to listOf("එහෙම"),
+      "mehema" to listOf("මෙහෙම"),
+      "ohoma" to listOf("ඔහොම"),
       "kohe" to listOf("කොහේ"),
       "koheda" to listOf("කොහේද", "කොහෙද"),
       "kawda" to listOf("කවුද"),
       "kawuda" to listOf("කවුද"),
       "monawada" to listOf("මොනවද"),
+      "monada" to listOf("මොනවද", "මොනද"),
       "mokada" to listOf("මොකද"),
       "mokakda" to listOf("මොකක්ද"),
       "ai" to listOf("ඇයි"),
@@ -77,6 +89,7 @@ object SinhalaDictionary {
       "amma" to listOf("අම්මා", "අම්ම"),
       "ammage" to listOf("අම්මාගේ"),
       "thaththa" to listOf("තාත්තා", "තාත්ත"),
+      "thaaththa" to listOf("තාත්තා"),
       "taatta" to listOf("තාත්තා"),
       "akka" to listOf("අක්කා"),
       "nangi" to listOf("නංගී", "නංගි"),
@@ -89,14 +102,16 @@ object SinhalaDictionary {
       "lamaya" to listOf("ළමයා"),
       "lamayi" to listOf("ළමයි"),
       "miniha" to listOf("මිනිහා"),
+      "minissu" to listOf("මිනිස්සු"),
       "ganu" to listOf("ගෑණු"),
       "pirimi" to listOf("පිරිමි"),
       "yaluwa" to listOf("යාලුවා", "යාළුවා"),
       "yaluwo" to listOf("යාලුවෝ", "යාළුවෝ"),
+      "yaaluwa" to listOf("යාළුවා", "යාලුවා"),
       "guruwaraya" to listOf("ගුරුවරයා"),
       "teacher" to listOf("ටීචර්"),
 
-      // Common verbs & states
+      // Common verbs, adjectives & states
       "hondai" to listOf("හොඳයි", "හොදයි"),
       "hondayi" to listOf("හොඳයි", "හොදයි"),
       "hodai" to listOf("හොඳයි", "හොදයි"),
@@ -119,6 +134,10 @@ object SinhalaDictionary {
       "na" to listOf("නෑ", "නැහැ"),
       "nae" to listOf("නෑ", "නැහැ"),
       "naha" to listOf("නැහැ", "නෑ"),
+      "naethuwa" to listOf("නැතුව"),
+      "nathi" to listOf("නැති"),
+      "naethi" to listOf("නැති"),
+      "nathnam" to listOf("නැත්නම්"),
       "ow" to listOf("ඔව්"),
       "ou" to listOf("ඔව්"),
       "owu" to listOf("ඔව්"),
@@ -140,15 +159,18 @@ object SinhalaDictionary {
       "yanna" to listOf("යන්න"),
       "yamu" to listOf("යමු"),
       "giya" to listOf("ගියා"),
+      "giyaa" to listOf("ගියා"),
       "enawa" to listOf("එනවා"),
       "enna" to listOf("එන්න"),
       "awa" to listOf("ආවා"),
+      "aawa" to listOf("ආවා"),
       "karanawa" to listOf("කරනවා"),
       "karanna" to listOf("කරන්න"),
       "kala" to listOf("කළා", "කලා"),
       "kanna" to listOf("කන්න"),
       "kanawa" to listOf("කනවා"),
       "kawa" to listOf("කෑවා"),
+      "kaewa" to listOf("කෑවා"),
       "bonna" to listOf("බොන්න"),
       "bonawa" to listOf("බොනවා"),
       "biuwa" to listOf("බිව්වා"),
@@ -183,7 +205,10 @@ object SinhalaDictionary {
       "aadarei" to listOf("ආදරෙයි"),
       "adare" to listOf("ආදරේ"),
       "kamathi" to listOf("කැමති"),
+      "kaemathi" to listOf("කැමති"),
       "kamathiyi" to listOf("කැමතියි"),
+      "kaemathiyi" to listOf("කැමතියි"),
+      "akamathi" to listOf("අකමැති"),
       "akamaththi" to listOf("අකමැතියි"),
       "thamai" to listOf("තමයි"),
       "thama" to listOf("තමයි", "තමා"),
@@ -197,6 +222,26 @@ object SinhalaDictionary {
       "thiyena" to listOf("තියෙන"),
       "thiyenne" to listOf("තියෙන්නේ"),
       "awashya" to listOf("අවශ්‍ය"),
+      "pissu" to listOf("පිස්සු"),
+      "sathutui" to listOf("සතුටුයි"),
+      "sathuta" to listOf("සතුට"),
+      "duka" to listOf("දුක"),
+      "dukai" to listOf("දුකයි"),
+      "amaru" to listOf("අමාරු"),
+      "amarui" to listOf("අමාරුයි"),
+      "lesi" to listOf("ලේසි"),
+      "lesiyi" to listOf("ලේසියි"),
+      "issarahata" to listOf("ඉස්සරහට"),
+      "issara" to listOf("ඉස්සර"),
+      "issaraha" to listOf("ඉස්සරහා", "ඉස්සරහ"),
+      "pitipasse" to listOf("පිටිපස්සේ"),
+      "nawathinna" to listOf("නවතින්න"),
+      "patanganna" to listOf("පටන්ගන්න"),
+      "iwarai" to listOf("ඉවරයි"),
+      "iwara" to listOf("ඉවර"),
+      "mathaka" to listOf("මතක"),
+      "mathakai" to listOf("මතකයි"),
+      "amathaka" to listOf("අමතක"),
 
       // Time, days, everyday words
       "ada" to listOf("අද"),
@@ -205,6 +250,7 @@ object SinhalaDictionary {
       "iiye" to listOf("ඊයේ"),
       "dan" to listOf("දැන්"),
       "den" to listOf("දැන්"),
+      "daen" to listOf("දැන්"),
       "passe" to listOf("පස්සේ"),
       "kalin" to listOf("කලින්"),
       "welawa" to listOf("වෙලාව"),
@@ -214,6 +260,7 @@ object SinhalaDictionary {
       "hawasa" to listOf("හවස"),
       "ra" to listOf("රෑ"),
       "raa" to listOf("රෑ"),
+      "raee" to listOf("රෑ"),
       "dawasa" to listOf("දවස"),
       "sathiya" to listOf("සතිය"),
       "mase" to listOf("මාසේ"),
@@ -223,6 +270,7 @@ object SinhalaDictionary {
       "kal" to listOf("කල්"),
       "hemadama" to listOf("හැමදාම"),
       "hamadama" to listOf("හැමදාම"),
+      "haemadama" to listOf("හැමදාම"),
       "saduda" to listOf("සඳුදා"),
       "angaharuwada" to listOf("අඟහරුවාදා"),
       "badada" to listOf("බදාදා"),
@@ -237,7 +285,8 @@ object SinhalaDictionary {
       "sri" to listOf("ශ්‍රී"),
       "sinhala" to listOf("සිංහල"),
       "singhala" to listOf("සිංහල"),
-      "akur" to listOf("අකුර"),
+      "yaka" to listOf("යකා"),
+      "yakaa" to listOf("යකා"),
       "akura" to listOf("අකුර"),
       "akuru" to listOf("අකුරු"),
       "kolamba" to listOf("කොළඹ"),
@@ -257,6 +306,7 @@ object SinhalaDictionary {
       "ratnapura" to listOf("රත්නපුර"),
       "badulla" to listOf("බදුල්ල"),
       "gedara" to listOf("ගෙදර"),
+      "gedarata" to listOf("ගෙදරට"),
       "paasala" to listOf("පාසල"),
       "pasala" to listOf("පාසල"),
       "kade" to listOf("කඩේ"),
@@ -279,6 +329,7 @@ object SinhalaDictionary {
       "pala" to listOf("පළතුරු"),
       "kema" to listOf("කෑම"),
       "kaema" to listOf("කෑම"),
+      "kaeema" to listOf("කෑම"),
       "potha" to listOf("පොත"),
       "pana" to listOf("පෑන"),
       "salli" to listOf("සල්ලි"),
@@ -297,6 +348,7 @@ object SinhalaDictionary {
       "okkom" to listOf("ඔක්කොම"),
       "okkoma" to listOf("ඔක්කොම"),
       "hemoma" to listOf("හැමෝම"),
+      "haemoma" to listOf("හැමෝම"),
       "kawuruth" to listOf("කවුරුත්"),
       "deka" to listOf("දෙක"),
       "thuna" to listOf("තුන"),
@@ -369,7 +421,11 @@ object SinhalaDictionary {
       "msg" to listOf("මැසේජ්"),
     )
 
-  /** Prefix completions sorted lazily by frequency/length for quick suggestion taps. */
+  /** Total number of Singlish dictionary entries currently bundled offline. */
+  val entryCount: Int
+    get() = exactWords.size
+
+  /** Prefix completions sorted by key length for concise, responsive suggestion ranking. */
   fun findPrefixMatches(prefix: String, limit: Int = 2): List<String> {
     if (prefix.length < 2) return emptyList()
     val lower = prefix.lowercase()

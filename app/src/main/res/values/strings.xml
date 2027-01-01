@@ -1,7 +1,9 @@
 <resources>
-    <string name="app_name">Akurā Keyboard</string>
-    <string name="app_name_sinhala">අකුර</string>
-    <string name="app_tagline">Fast, private Sinhala &amp; English typing made for Sri Lanka.</string>
+    <string name="app_name">Yaka Keyboard</string>
+    <string name="app_name_sinhala">යකා Keyboard</string>
+    <string name="app_short_desc">Sinhala &amp; English Keyboard</string>
+    <string name="app_category">Productivity</string>
+    <string name="app_tagline">Bold, fast, offline Sinhala &amp; English typing crafted for Sri Lanka.</string>
     <string name="version_label">Version 1.0.0</string>
 
     <!-- IME Subtypes -->
@@ -14,29 +16,30 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Setup Screen -->
-    <string name="setup_status_not_enabled">Setup required</string>
-    <string name="setup_status_enabled">Step 1 complete</string>
+    <string name="setup_status_not_enabled">Setup needed</string>
+    <string name="setup_status_enabled">Step 1 done</string>
     <string name="setup_status_active">Ready to type</string>
-    <string name="setup_progress_label">Setup progress</string>
-    <string name="step_enable_title">Enable Akurā Keyboard</string>
-    <string name="step_enable_desc">Turn on Akurā in your Android on-screen keyboard settings.</string>
+    <string name="setup_progress_label">Quick setup</string>
+    <string name="setup_intro_note">Follow 2 simple steps to start typing Sinhala &amp; English in WhatsApp, SMS, and every app.</string>
+    <string name="step_enable_title">Turn on Yaka Keyboard</string>
+    <string name="step_enable_desc">Open Android keyboard settings and switch on Yaka Keyboard.</string>
     <string name="step_enable_cta">Enable Keyboard</string>
     <string name="step_enable_done">Enabled</string>
-    <string name="step_select_title">Select as Default</string>
-    <string name="step_select_desc">Choose Akurā from the keyboard switcher to use it everywhere.</string>
-    <string name="step_select_cta">Select as Default Keyboard</string>
-    <string name="step_select_done">Selected</string>
-    <string name="setup_test_cta">Try it in the Playground</string>
+    <string name="step_select_title">Set as Default Keyboard</string>
+    <string name="step_select_desc">Pick Yaka Keyboard from the keyboard list to use it everywhere.</string>
+    <string name="step_select_cta">Select Default Keyboard</string>
+    <string name="step_select_done">Active Default</string>
+    <string name="setup_test_cta">Test Yaka Keyboard</string>
     <string name="offline_badge">100% Offline • Zero Logging</string>
 
     <!-- Test Screen -->
     <string name="test_title">Test Keyboard</string>
-    <string name="test_subtitle">Verify Sinhala Singlish, English, and smart field layouts with your active keyboard.</string>
-    <string name="test_banner_not_active">Akurā is not your active keyboard yet. Tap to switch.</string>
+    <string name="test_subtitle">Try Sinhala Singlish, English, and smart field layouts with your active system keyboard.</string>
+    <string name="test_banner_not_active">Yaka Keyboard is not active yet. Tap here to switch.</string>
     <string name="test_field_text_label">Normal Text (Sinhala / English)</string>
     <string name="test_field_text_hint">Type mama, amma, kohomada, ayubowan…</string>
     <string name="test_field_password_label">Password Field (Secure English)</string>
-    <string name="test_field_password_hint">Transliteration is disabled here</string>
+    <string name="test_field_password_hint">Transliteration turns off automatically</string>
     <string name="test_field_email_label">Email Field</string>
     <string name="test_field_email_hint">name@example.lk</string>
     <string name="test_field_url_label">Website URL Field</string>
@@ -49,29 +52,34 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_default_lang">Default language</string>
-    <string name="settings_default_lang_desc">Starting mode when opening a normal text field</string>
+    <string name="settings_default_lang_desc">Starting mode when opening a text field</string>
     <string name="settings_lang_sinhala">Sinhala (සිං)</string>
     <string name="settings_lang_english">English (EN)</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_theme_desc">Follow device theme, or pick Light or Dark</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
     <string name="settings_vibration">Keypress vibration</string>
-    <string name="settings_vibration_desc">Subtle haptic feedback on key taps</string>
+    <string name="settings_vibration_desc">Crisp haptic feedback on each key tap</string>
     <string name="settings_privacy_row">Privacy &amp; offline guarantee</string>
     <string name="settings_privacy_row_desc">No internet, no accounts, zero typing data collected</string>
-    <string name="settings_about">About Akurā Keyboard</string>
-    <string name="settings_about_desc">Version 1.0.0 • Made for Sri Lankan typing</string>
+    <string name="settings_about">About Yaka Keyboard</string>
+    <string name="settings_about_desc">Version 1.0.0 • Productivity • Sinhala &amp; English Keyboard</string>
 
     <!-- Privacy Screen -->
     <string name="privacy_title">Privacy Information</string>
     <string name="privacy_headline">Your words never leave your device.</string>
-    <string name="privacy_body">Akurā Keyboard v1.0 is engineered to be completely offline and private by default. Every keystroke and Sinhala transliteration happens locally on your phone.</string>
-    <string name="privacy_back">Back to Settings</string>
+    <string name="privacy_body">Yaka Keyboard v1.0.0 works completely offline and private by default. Every keystroke and Sinhala conversion runs locally on your phone.</string>
 
     <!-- Accessibility Content Descriptions -->
-    <string name="cd_app_logo">Akurā Keyboard emblem</string>
-    <string name="cd_hero_banner">Minimalist dark keyboard illustration with amber highlights</string>
+    <string name="cd_app_logo">Yaka Keyboard emblem</string>
+    <string name="cd_hero_banner">Sculpted dark mechanical keycaps with warm amber and vermilion lighting</string>
     <string name="cd_back">Navigate back</string>
     <string name="cd_shift">Shift</string>
     <string name="cd_backspace">Backspace</string>
     <string name="cd_enter">Enter</string>
+    <string name="cd_hide_keyboard">Hide keyboard</string>
     <string name="cd_emoji">Emoji picker</string>
     <string name="cd_language_switch">Switch between Sinhala and English</string>
     <string name="cd_symbols">Toggle numbers and symbols</string>

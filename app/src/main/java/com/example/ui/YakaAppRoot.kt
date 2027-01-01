@@ -28,27 +28,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.settings.KeyboardLanguage
+import com.example.settings.ThemeMode
 import com.example.ui.screens.PrivacyScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SetupScreen
 import com.example.ui.screens.TestScreen
-import com.example.ui.theme.AkuraAmber
-import com.example.ui.theme.AkuraAmberMuted
-import com.example.ui.theme.AkuraCharcoal
-import com.example.ui.theme.AkuraObsidian
-import com.example.ui.theme.AkuraTextSecondary
+import com.example.ui.theme.YakaThemeTokens
 
 @Composable
-fun AkuraAppRoot(
+fun YakaAppRoot(
   state: MainUiState,
   onSelectTab: (AppTab) -> Unit,
   onEnableKeyboard: () -> Unit,
   onSelectDefaultKeyboard: () -> Unit,
   onSelectDefaultLanguage: (KeyboardLanguage) -> Unit,
+  onSelectThemeMode: (ThemeMode) -> Unit,
   onToggleVibration: (Boolean) -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
 ) {
+  val palette = YakaThemeTokens.palette
   val navItems =
     listOf(
       Triple(AppTab.SETUP, R.string.nav_setup, Icons.Rounded.VerifiedUser to Icons.Outlined.VerifiedUser),
@@ -56,13 +55,13 @@ fun AkuraAppRoot(
       Triple(AppTab.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings to Icons.Outlined.Settings),
     )
 
-  BoxWithConstraints(modifier = Modifier.fillMaxSize().background(AkuraObsidian)) {
+  BoxWithConstraints(modifier = Modifier.fillMaxSize().background(palette.background)) {
     val useRail = maxWidth >= 600.dp
 
     if (useRail) {
-      Scaffold(containerColor = AkuraObsidian) { innerPadding ->
+      Scaffold(containerColor = palette.background) { innerPadding ->
         Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-          NavigationRail(containerColor = AkuraCharcoal) {
+          NavigationRail(containerColor = palette.surfaceLow) {
             navItems.forEach { (tab, labelRes, icons) ->
               val selected = state.selectedTab == tab
               NavigationRailItem(
@@ -77,11 +76,11 @@ fun AkuraAppRoot(
                 label = { Text(stringResource(labelRes)) },
                 colors =
                   NavigationRailItemDefaults.colors(
-                    selectedIconColor = AkuraAmber,
-                    selectedTextColor = AkuraAmber,
-                    indicatorColor = AkuraAmberMuted,
-                    unselectedIconColor = AkuraTextSecondary,
-                    unselectedTextColor = AkuraTextSecondary,
+                    selectedIconColor = palette.accent,
+                    selectedTextColor = palette.accent,
+                    indicatorColor = palette.accentContainer,
+                    unselectedIconColor = palette.textSecondary,
+                    unselectedTextColor = palette.textSecondary,
                   ),
                 modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
               )
@@ -93,6 +92,7 @@ fun AkuraAppRoot(
             onSelectDefaultKeyboard = onSelectDefaultKeyboard,
             onOpenTest = { onSelectTab(AppTab.TEST) },
             onSelectDefaultLanguage = onSelectDefaultLanguage,
+            onSelectThemeMode = onSelectThemeMode,
             onToggleVibration = onToggleVibration,
             onOpenPrivacy = onOpenPrivacy,
             onClosePrivacy = onClosePrivacy,
@@ -102,10 +102,10 @@ fun AkuraAppRoot(
       }
     } else {
       Scaffold(
-        containerColor = AkuraObsidian,
+        containerColor = palette.background,
         bottomBar = {
           if (!state.showPrivacy) {
-            NavigationBar(containerColor = AkuraCharcoal) {
+            NavigationBar(containerColor = palette.surfaceLow) {
               navItems.forEach { (tab, labelRes, icons) ->
                 val selected = state.selectedTab == tab
                 NavigationBarItem(
@@ -120,11 +120,11 @@ fun AkuraAppRoot(
                   label = { Text(stringResource(labelRes)) },
                   colors =
                     NavigationBarItemDefaults.colors(
-                      selectedIconColor = AkuraAmber,
-                      selectedTextColor = AkuraAmber,
-                      indicatorColor = AkuraAmberMuted,
-                      unselectedIconColor = AkuraTextSecondary,
-                      unselectedTextColor = AkuraTextSecondary,
+                      selectedIconColor = palette.accent,
+                      selectedTextColor = palette.accent,
+                      indicatorColor = palette.accentContainer,
+                      unselectedIconColor = palette.textSecondary,
+                      unselectedTextColor = palette.textSecondary,
                     ),
                   modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
                 )
@@ -139,6 +139,7 @@ fun AkuraAppRoot(
           onSelectDefaultKeyboard = onSelectDefaultKeyboard,
           onOpenTest = { onSelectTab(AppTab.TEST) },
           onSelectDefaultLanguage = onSelectDefaultLanguage,
+          onSelectThemeMode = onSelectThemeMode,
           onToggleVibration = onToggleVibration,
           onOpenPrivacy = onOpenPrivacy,
           onClosePrivacy = onClosePrivacy,
@@ -156,6 +157,7 @@ private fun AppTabContent(
   onSelectDefaultKeyboard: () -> Unit,
   onOpenTest: () -> Unit,
   onSelectDefaultLanguage: (KeyboardLanguage) -> Unit,
+  onSelectThemeMode: (ThemeMode) -> Unit,
   onToggleVibration: (Boolean) -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
@@ -183,6 +185,7 @@ private fun AppTabContent(
         SettingsScreen(
           settings = state.settings,
           onSelectDefaultLanguage = onSelectDefaultLanguage,
+          onSelectThemeMode = onSelectThemeMode,
           onToggleVibration = onToggleVibration,
           onOpenPrivacy = onOpenPrivacy,
           modifier = modifier,

@@ -59,18 +59,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.ime.ImeSetupStatus
-import com.example.ui.theme.AkuraAmber
-import com.example.ui.theme.AkuraAmberMuted
-import com.example.ui.theme.AkuraAmberOnContainer
-import com.example.ui.theme.AkuraObsidian
-import com.example.ui.theme.AkuraOutlineSubtle
-import com.example.ui.theme.AkuraSuccess
-import com.example.ui.theme.AkuraSuccessContainer
-import com.example.ui.theme.AkuraSurface
-import com.example.ui.theme.AkuraSurfaceElevated
-import com.example.ui.theme.AkuraTextPrimary
-import com.example.ui.theme.AkuraTextSecondary
 import com.example.ui.theme.SinhalaSafeFamily
+import com.example.ui.theme.YakaThemeTokens
 
 @Composable
 fun SetupScreen(
@@ -80,11 +70,12 @@ fun SetupScreen(
   onOpenTest: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = YakaThemeTokens.palette
   val scrollState = rememberScrollState()
   val previewHero =
-    if (LocalInspectionMode.current) painterResource(R.drawable.img_welcome_hero) else null
+    if (LocalInspectionMode.current) painterResource(R.drawable.img_yaka_hero) else null
   val previewLogo =
-    if (LocalInspectionMode.current) painterResource(R.drawable.img_launcher_akura) else null
+    if (LocalInspectionMode.current) painterResource(R.drawable.img_launcher_yaka) else null
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
@@ -93,18 +84,18 @@ fun SetupScreen(
           .widthIn(max = 600.dp)
           .verticalScroll(scrollState)
           .padding(horizontal = 20.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(18.dp),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      // Hero Banner Card
+      // Hero Banner Card (always rich dark photographic art with warm amber scrim)
       Box(
         modifier =
           Modifier.fillMaxWidth()
-            .aspectRatio(16f / 9.2f)
+            .aspectRatio(16f / 9.4f)
             .clip(RoundedCornerShape(24.dp))
-            .border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(24.dp))
+            .border(1.dp, palette.outlineSubtle, RoundedCornerShape(24.dp))
       ) {
         AsyncImage(
-          model = R.drawable.img_welcome_hero,
+          model = R.drawable.img_yaka_hero,
           contentDescription = stringResource(R.string.cd_hero_banner),
           placeholder = previewHero,
           error = previewHero,
@@ -118,9 +109,9 @@ fun SetupScreen(
                 Brush.verticalGradient(
                   colors =
                     listOf(
-                      AkuraObsidian.copy(alpha = 0.25f),
-                      AkuraObsidian.copy(alpha = 0.72f),
-                      AkuraObsidian.copy(alpha = 0.94f),
+                      Color(0xFF121114).copy(alpha = 0.22f),
+                      Color(0xFF121114).copy(alpha = 0.58f),
+                      Color(0xFF121114).copy(alpha = 0.94f),
                     )
                 )
               )
@@ -131,23 +122,23 @@ fun SetupScreen(
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
             modifier =
               Modifier.clip(RoundedCornerShape(20.dp))
-                .background(AkuraObsidian.copy(alpha = 0.75f))
-                .border(0.5.dp, AkuraAmber.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                .background(Color(0xFF121114).copy(alpha = 0.78f))
+                .border(0.75.dp, Color(0xFFF59E0B).copy(alpha = 0.55f), RoundedCornerShape(20.dp))
                 .padding(horizontal = 12.dp, vertical = 6.dp),
           ) {
             Icon(
               imageVector = Icons.Rounded.Shield,
               contentDescription = null,
-              tint = AkuraAmber,
+              tint = Color(0xFFF59E0B),
               modifier = Modifier.size(14.dp),
             )
             Text(
               text = stringResource(R.string.offline_badge),
               style = MaterialTheme.typography.labelSmall,
-              color = AkuraAmberOnContainer,
+              color = Color(0xFFFDE68A),
             )
           }
 
@@ -156,7 +147,7 @@ fun SetupScreen(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
           ) {
             AsyncImage(
-              model = R.drawable.img_launcher_akura,
+              model = R.drawable.img_launcher_yaka,
               contentDescription = stringResource(R.string.cd_app_logo),
               placeholder = previewLogo,
               error = previewLogo,
@@ -164,25 +155,19 @@ fun SetupScreen(
               modifier =
                 Modifier.size(58.dp)
                   .clip(RoundedCornerShape(16.dp))
-                  .border(1.dp, AkuraAmber.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
+                  .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-              Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-              ) {
-                Text(
-                  text = stringResource(R.string.app_name),
-                  style = MaterialTheme.typography.headlineMedium,
-                  color = AkuraTextPrimary,
-                  fontFamily = SinhalaSafeFamily,
-                  fontWeight = FontWeight.Bold,
-                )
-              }
               Text(
-                text = "අකුර • ${stringResource(R.string.version_label)}",
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color(0xFFF5F3F0),
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text = "${stringResource(R.string.app_name_sinhala)} • ${stringResource(R.string.app_short_desc)}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = AkuraAmberOnContainer,
+                color = Color(0xFFFDE68A),
                 fontFamily = SinhalaSafeFamily,
               )
             }
@@ -191,35 +176,32 @@ fun SetupScreen(
       }
 
       Text(
-        text = stringResource(R.string.app_tagline),
+        text = stringResource(R.string.setup_intro_note),
         style = MaterialTheme.typography.bodyLarge,
-        color = AkuraTextSecondary,
+        color = palette.textSecondary,
       )
 
-      // Setup progress summary
+      // Setup progress card
       val animatedProgress by animateFloatAsState(
         targetValue = status.completedSteps / 2f,
         label = "setup_progress",
       )
       val badgeBg by animateColorAsState(
-        targetValue = if (status.isReady) AkuraSuccessContainer else AkuraAmberMuted,
+        targetValue = if (status.isReady) palette.successContainer else palette.accentContainer,
         label = "badge_bg",
       )
       val badgeFg by animateColorAsState(
-        targetValue = if (status.isReady) AkuraSuccess else AkuraAmberOnContainer,
+        targetValue = if (status.isReady) palette.success else palette.onAccentContainer,
         label = "badge_fg",
       )
 
       Card(
-        colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+        colors = CardDefaults.cardColors(containerColor = palette.surface),
         shape = RoundedCornerShape(20.dp),
         modifier =
-          Modifier.fillMaxWidth().border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(20.dp)),
+          Modifier.fillMaxWidth().border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp)),
       ) {
-        Column(
-          modifier = Modifier.padding(18.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -228,7 +210,7 @@ fun SetupScreen(
             Text(
               text = "${stringResource(R.string.setup_progress_label)} (${status.completedSteps}/2)",
               style = MaterialTheme.typography.titleMedium,
-              color = AkuraTextPrimary,
+              color = palette.textPrimary,
             )
             Box(
               modifier =
@@ -252,8 +234,8 @@ fun SetupScreen(
           LinearProgressIndicator(
             progress = { animatedProgress },
             modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
-            color = if (status.isReady) AkuraSuccess else AkuraAmber,
-            trackColor = AkuraSurfaceElevated,
+            color = if (status.isReady) palette.success else palette.accent,
+            trackColor = palette.surfaceElevated,
             strokeCap = StrokeCap.Round,
           )
         }
@@ -287,28 +269,21 @@ fun SetupScreen(
         onClick = onSelectDefault,
       )
 
-      // Playground shortcut
+      // Test Keyboard CTA
       Button(
         onClick = onOpenTest,
         colors =
           ButtonDefaults.buttonColors(
-            containerColor = if (status.isReady) AkuraAmber else AkuraSurfaceElevated,
-            contentColor = if (status.isReady) AkuraObsidian else AkuraTextPrimary,
+            containerColor = if (status.isReady) palette.accent else palette.surfaceElevated,
+            contentColor = if (status.isReady) palette.onAccent else palette.textPrimary,
           ),
         shape = RoundedCornerShape(16.dp),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         modifier = Modifier.fillMaxWidth().testTag("open_test_screen_button"),
       ) {
-        Icon(
-          imageVector = Icons.Rounded.Keyboard,
-          contentDescription = null,
-          modifier = Modifier.size(20.dp),
-        )
+        Icon(imageVector = Icons.Rounded.Keyboard, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(10.dp))
-        Text(
-          text = stringResource(R.string.setup_test_cta),
-          style = MaterialTheme.typography.labelLarge,
-        )
+        Text(text = stringResource(R.string.setup_test_cta), style = MaterialTheme.typography.labelLarge)
         Spacer(modifier = Modifier.weight(1f))
         Icon(
           imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -317,10 +292,17 @@ fun SetupScreen(
         )
       }
 
-      // Singlish Preview Card
+      // Singlish Preview Showcase
       SinglishShowcaseCard(onTryNow = onOpenTest)
 
-      Spacer(modifier = Modifier.height(12.dp))
+      Text(
+        text = "${stringResource(R.string.version_label)} • ${stringResource(R.string.app_category)}",
+        style = MaterialTheme.typography.labelSmall,
+        color = palette.textTertiary,
+        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+      )
+
+      Spacer(modifier = Modifier.height(10.dp))
     }
   }
 }
@@ -338,8 +320,9 @@ private fun SetupStepCard(
   testTag: String,
   onClick: () -> Unit,
 ) {
+  val palette = YakaThemeTokens.palette
   Card(
-    colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+    colors = CardDefaults.cardColors(containerColor = palette.surface),
     shape = RoundedCornerShape(20.dp),
     modifier =
       Modifier.fillMaxWidth()
@@ -347,30 +330,24 @@ private fun SetupStepCard(
           width = 1.dp,
           color =
             when {
-              isCompleted -> AkuraSuccess.copy(alpha = 0.45f)
-              isPrimaryAction -> AkuraAmber.copy(alpha = 0.55f)
-              else -> AkuraOutlineSubtle
+              isCompleted -> palette.success.copy(alpha = 0.5f)
+              isPrimaryAction -> palette.accent.copy(alpha = 0.65f)
+              else -> palette.outlineSubtle
             },
           shape = RoundedCornerShape(20.dp),
         ),
   ) {
-    Column(
-      modifier = Modifier.padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-      Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
+    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+      Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(
           modifier =
             Modifier.size(40.dp)
               .clip(CircleShape)
               .background(
                 when {
-                  isCompleted -> AkuraSuccessContainer
-                  isPrimaryAction -> AkuraAmberMuted
-                  else -> AkuraSurfaceElevated
+                  isCompleted -> palette.successContainer
+                  isPrimaryAction -> palette.accentContainer
+                  else -> palette.surfaceElevated
                 }
               ),
           contentAlignment = Alignment.Center,
@@ -379,13 +356,13 @@ private fun SetupStepCard(
             Icon(
               imageVector = Icons.Rounded.CheckCircle,
               contentDescription = doneLabel,
-              tint = AkuraSuccess,
+              tint = palette.success,
               modifier = Modifier.size(22.dp),
             )
           } else {
             Text(
               text = stepNumber.toString(),
-              color = if (isPrimaryAction) AkuraAmber else AkuraTextSecondary,
+              color = if (isPrimaryAction) palette.accent else palette.textSecondary,
               fontWeight = FontWeight.Bold,
               fontSize = 16.sp,
             )
@@ -395,13 +372,13 @@ private fun SetupStepCard(
           Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = AkuraTextPrimary,
+            color = palette.textPrimary,
             fontFamily = SinhalaSafeFamily,
           )
           Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = AkuraTextSecondary,
+            color = palette.textSecondary,
           )
         }
       }
@@ -415,19 +392,19 @@ private fun SetupStepCard(
           Icon(
             imageVector = Icons.Rounded.CheckCircle,
             contentDescription = null,
-            tint = AkuraSuccess,
+            tint = palette.success,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text(text = doneLabel, color = AkuraSuccess)
+          Text(text = doneLabel, color = palette.success)
         }
       } else if (isPrimaryAction) {
         Button(
           onClick = onClick,
           colors =
             ButtonDefaults.buttonColors(
-              containerColor = AkuraAmber,
-              contentColor = AkuraObsidian,
+              containerColor = palette.accent,
+              contentColor = palette.onAccent,
             ),
           shape = RoundedCornerShape(12.dp),
           contentPadding = PaddingValues(vertical = 13.dp),
@@ -447,11 +424,11 @@ private fun SetupStepCard(
           Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = AkuraTextPrimary,
+            tint = palette.textPrimary,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text(text = ctaLabel, color = AkuraTextPrimary)
+          Text(text = ctaLabel, color = palette.textPrimary)
         }
       }
     }
@@ -460,6 +437,7 @@ private fun SetupStepCard(
 
 @Composable
 private fun SinglishShowcaseCard(onTryNow: () -> Unit) {
+  val palette = YakaThemeTokens.palette
   val samples =
     listOf(
       "mama" to "මම",
@@ -468,18 +446,18 @@ private fun SinglishShowcaseCard(onTryNow: () -> Unit) {
       "ayubowan" to "ආයුබෝවන්",
     )
   Card(
-    colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+    colors = CardDefaults.cardColors(containerColor = palette.surface),
     shape = RoundedCornerShape(20.dp),
     modifier =
       Modifier.fillMaxWidth()
-        .border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(20.dp))
+        .border(1.dp, palette.outlineSubtle, RoundedCornerShape(20.dp))
         .clickable(onClick = onTryNow),
   ) {
     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Text(
-        text = "Instant offline Singlish",
+        text = "Fast offline Singlish typing",
         style = MaterialTheme.typography.titleMedium,
-        color = AkuraTextPrimary,
+        color = palette.textPrimary,
       )
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         samples.chunked(2).forEach { pair ->
@@ -492,15 +470,15 @@ private fun SinglishShowcaseCard(onTryNow: () -> Unit) {
                 modifier =
                   Modifier.weight(1f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(AkuraSurfaceElevated)
+                    .background(palette.surfaceElevated)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
               ) {
-                Text(text = roman, color = AkuraTextSecondary, fontSize = 13.sp)
+                Text(text = roman, color = palette.textSecondary, fontSize = 13.sp)
                 Text(
                   text = sinhala,
-                  color = AkuraAmberOnContainer,
+                  color = palette.onAccentContainer,
                   fontSize = 15.sp,
                   fontWeight = FontWeight.SemiBold,
                   fontFamily = SinhalaSafeFamily,

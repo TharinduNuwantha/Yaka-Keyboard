@@ -3,6 +3,6 @@
     <item
         android:width="72dp"
         android:height="72dp"
-        android:drawable="@drawable/img_launcher_akura"
+        android:drawable="@drawable/img_launcher_yaka"
         android:gravity="center" />
 </layer-list>

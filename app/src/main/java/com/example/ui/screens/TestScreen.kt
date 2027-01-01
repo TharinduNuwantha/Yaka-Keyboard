@@ -51,16 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ime.ImeSetupStatus
-import com.example.ui.theme.AkuraAmber
-import com.example.ui.theme.AkuraAmberMuted
-import com.example.ui.theme.AkuraAmberOnContainer
-import com.example.ui.theme.AkuraOutline
-import com.example.ui.theme.AkuraSurface
-import com.example.ui.theme.AkuraSurfaceElevated
-import com.example.ui.theme.AkuraTextPrimary
-import com.example.ui.theme.AkuraTextSecondary
-import com.example.ui.theme.AkuraTextTertiary
 import com.example.ui.theme.SinhalaSafeFamily
+import com.example.ui.theme.YakaThemeTokens
 
 @Composable
 fun TestScreen(
@@ -68,6 +60,7 @@ fun TestScreen(
   onPickKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = YakaThemeTokens.palette
   var normalText by rememberSaveable { mutableStateOf("") }
   var passwordText by rememberSaveable { mutableStateOf("") }
   var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -87,15 +80,15 @@ fun TestScreen(
 
   val fieldColors =
     OutlinedTextFieldDefaults.colors(
-      focusedBorderColor = AkuraAmber,
-      unfocusedBorderColor = AkuraOutline,
-      focusedContainerColor = AkuraSurface,
-      unfocusedContainerColor = AkuraSurface,
-      cursorColor = AkuraAmber,
-      focusedTextColor = AkuraTextPrimary,
-      unfocusedTextColor = AkuraTextPrimary,
-      focusedLabelColor = AkuraAmber,
-      unfocusedLabelColor = AkuraTextSecondary,
+      focusedBorderColor = palette.accent,
+      unfocusedBorderColor = palette.outline,
+      focusedContainerColor = palette.surface,
+      unfocusedContainerColor = palette.surface,
+      cursorColor = palette.accent,
+      focusedTextColor = palette.textPrimary,
+      unfocusedTextColor = palette.textPrimary,
+      focusedLabelColor = palette.accent,
+      unfocusedLabelColor = palette.textSecondary,
     )
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -115,7 +108,7 @@ fun TestScreen(
         Text(
           text = stringResource(R.string.test_title),
           style = MaterialTheme.typography.headlineMedium,
-          color = AkuraTextPrimary,
+          color = palette.textPrimary,
         )
         TextButton(
           onClick = {
@@ -130,18 +123,18 @@ fun TestScreen(
           Icon(
             imageVector = Icons.Rounded.DeleteOutline,
             contentDescription = null,
-            tint = AkuraAmber,
+            tint = palette.accent,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.size(4.dp))
-          Text(text = stringResource(R.string.test_clear), color = AkuraAmber)
+          Text(text = stringResource(R.string.test_clear), color = palette.accent)
         }
       }
 
       Text(
         text = stringResource(R.string.test_subtitle),
         style = MaterialTheme.typography.bodyMedium,
-        color = AkuraTextSecondary,
+        color = palette.textSecondary,
       )
 
       if (!status.isSelectedDefault) {
@@ -149,8 +142,8 @@ fun TestScreen(
           modifier =
             Modifier.fillMaxWidth()
               .clip(RoundedCornerShape(14.dp))
-              .background(AkuraAmberMuted)
-              .border(1.dp, AkuraAmber.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+              .background(palette.accentContainer)
+              .border(1.dp, palette.accent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
               .testTag("test_switch_banner")
               .clickable(onClick = onPickKeyboard)
               .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -160,24 +153,23 @@ fun TestScreen(
           Icon(
             imageVector = Icons.Rounded.SwapHoriz,
             contentDescription = null,
-            tint = AkuraAmber,
+            tint = palette.accent,
             modifier = Modifier.size(20.dp),
           )
           Text(
             text = stringResource(R.string.test_banner_not_active),
             style = MaterialTheme.typography.bodyMedium,
-            color = AkuraAmberOnContainer,
+            color = palette.onAccentContainer,
             fontWeight = FontWeight.Medium,
           )
         }
       }
 
-      // Singlish example helper strip
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
           text = stringResource(R.string.test_examples_title),
           style = MaterialTheme.typography.labelMedium,
-          color = AkuraTextSecondary,
+          color = palette.textSecondary,
         )
         Row(
           modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -187,15 +179,15 @@ fun TestScreen(
             Column(
               modifier =
                 Modifier.clip(RoundedCornerShape(12.dp))
-                  .background(AkuraSurfaceElevated)
-                  .border(0.5.dp, AkuraOutline, RoundedCornerShape(12.dp))
+                  .background(palette.surfaceElevated)
+                  .border(0.75.dp, palette.outlineSubtle, RoundedCornerShape(12.dp))
                   .padding(horizontal = 12.dp, vertical = 8.dp),
               horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-              Text(text = roman, color = AkuraTextSecondary, fontSize = 11.sp)
+              Text(text = roman, color = palette.textSecondary, fontSize = 11.sp)
               Text(
                 text = sinhala,
-                color = AkuraAmberOnContainer,
+                color = palette.onAccentContainer,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = SinhalaSafeFamily,
@@ -205,14 +197,14 @@ fun TestScreen(
         }
       }
 
-      // Normal text field (multi-line, Sinhala & English)
       OutlinedTextField(
         value = normalText,
         onValueChange = { normalText = it },
         label = { Text(stringResource(R.string.test_field_text_label)) },
-        placeholder = { Text(stringResource(R.string.test_field_text_hint), color = AkuraTextTertiary) },
+        placeholder = { Text(stringResource(R.string.test_field_text_hint), color = palette.textTertiary) },
         textStyle = TextStyle(fontFamily = SinhalaSafeFamily, fontSize = 17.sp),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default),
+        keyboardOptions =
+          KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default),
         minLines = 3,
         maxLines = 5,
         shape = RoundedCornerShape(16.dp),
@@ -220,13 +212,12 @@ fun TestScreen(
         modifier = Modifier.fillMaxWidth().testTag("test_text_input"),
       )
 
-      // Password field (disables transliteration)
       OutlinedTextField(
         value = passwordText,
         onValueChange = { passwordText = it },
         label = { Text(stringResource(R.string.test_field_password_label)) },
         placeholder = {
-          Text(stringResource(R.string.test_field_password_hint), color = AkuraTextTertiary)
+          Text(stringResource(R.string.test_field_password_hint), color = palette.textTertiary)
         },
         singleLine = true,
         visualTransformation =
@@ -237,7 +228,7 @@ fun TestScreen(
               imageVector =
                 if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
               contentDescription = if (passwordVisible) "Hide password" else "Show password",
-              tint = AkuraTextSecondary,
+              tint = palette.textSecondary,
             )
           }
         },
@@ -248,13 +239,12 @@ fun TestScreen(
         modifier = Modifier.fillMaxWidth().testTag("test_password_input"),
       )
 
-      // Email field
       OutlinedTextField(
         value = emailText,
         onValueChange = { emailText = it },
         label = { Text(stringResource(R.string.test_field_email_label)) },
         placeholder = {
-          Text(stringResource(R.string.test_field_email_hint), color = AkuraTextTertiary)
+          Text(stringResource(R.string.test_field_email_hint), color = palette.textTertiary)
         },
         singleLine = true,
         keyboardOptions =
@@ -264,13 +254,12 @@ fun TestScreen(
         modifier = Modifier.fillMaxWidth().testTag("test_email_input"),
       )
 
-      // URL field
       OutlinedTextField(
         value = urlText,
         onValueChange = { urlText = it },
         label = { Text(stringResource(R.string.test_field_url_label)) },
         placeholder = {
-          Text(stringResource(R.string.test_field_url_hint), color = AkuraTextTertiary)
+          Text(stringResource(R.string.test_field_url_hint), color = palette.textTertiary)
         },
         singleLine = true,
         keyboardOptions =
@@ -280,13 +269,12 @@ fun TestScreen(
         modifier = Modifier.fillMaxWidth().testTag("test_url_input"),
       )
 
-      // Phone / Number field
       OutlinedTextField(
         value = phoneText,
         onValueChange = { phoneText = it },
         label = { Text(stringResource(R.string.test_field_number_label)) },
         placeholder = {
-          Text(stringResource(R.string.test_field_number_hint), color = AkuraTextTertiary)
+          Text(stringResource(R.string.test_field_number_hint), color = palette.textTertiary)
         },
         singleLine = true,
         keyboardOptions =

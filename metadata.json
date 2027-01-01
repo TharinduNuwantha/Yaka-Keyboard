@@ -1,6 +1,6 @@
 {
-  "name": "Akurā Keyboard",
-  "description": "A lightweight, privacy-first Sinhala and English Android keyboard with offline Singlish transliteration.",
+  "name": "Yaka Keyboard",
+  "description": "Sinhala & English Keyboard — fast, bold, offline-first Sri Lankan typing.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

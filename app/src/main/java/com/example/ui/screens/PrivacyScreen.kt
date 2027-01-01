@@ -40,14 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.AkuraAmber
-import com.example.ui.theme.AkuraAmberMuted
-import com.example.ui.theme.AkuraOutlineSubtle
-import com.example.ui.theme.AkuraSuccess
-import com.example.ui.theme.AkuraSuccessContainer
-import com.example.ui.theme.AkuraSurface
-import com.example.ui.theme.AkuraTextPrimary
-import com.example.ui.theme.AkuraTextSecondary
+import com.example.ui.theme.YakaThemeTokens
 
 @Composable
 fun PrivacyScreen(
@@ -55,13 +48,14 @@ fun PrivacyScreen(
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBack)
+  val palette = YakaThemeTokens.palette
 
   val commitments =
     listOf(
       Triple(
         Icons.Rounded.WifiOff,
         "No Internet Permission",
-        "Akurā does not request the INTERNET permission in its manifest, so it physically cannot send data over the network.",
+        "Yaka Keyboard does not request the INTERNET permission, so it cannot send anything over a network.",
       ),
       Triple(
         Icons.Rounded.NoAccounts,
@@ -71,22 +65,22 @@ fun PrivacyScreen(
       Triple(
         Icons.Rounded.CloudOff,
         "No Backend or Cloud Sync",
-        "Your preferences stay strictly on-device inside Android DataStore. No remote servers or analytics are included.",
+        "Settings stay strictly on-device in Android DataStore with no remote servers or analytics.",
       ),
       Triple(
         Icons.Rounded.PhonelinkLock,
         "Zero Keystroke Logging",
-        "Typed text is sent directly to the focused app via Android's InputConnection and never recorded, stored, or analyzed.",
+        "Text goes straight to the focused app via Android's InputConnection and is never recorded or stored.",
       ),
       Triple(
         Icons.Rounded.Lock,
-        "Password Field Protection",
-        "Transliteration, composing buffers, and suggestions automatically disable inside password fields.",
+        "Password & PIN Protection",
+        "Transliteration, composing buffers, and suggestions turn off automatically in password and PIN fields.",
       ),
       Triple(
         Icons.Rounded.Shield,
         "Offline Sinhala Engine",
-        "Every Singlish dictionary lookup and phonetic rule conversion runs locally on your device.",
+        "Every Singlish dictionary lookup and phonetic rule conversion runs locally on your phone.",
       ),
     )
 
@@ -107,33 +101,33 @@ fun PrivacyScreen(
           Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = stringResource(R.string.cd_back),
-            tint = AkuraTextPrimary,
+            tint = palette.textPrimary,
           )
         }
         Text(
           text = stringResource(R.string.privacy_title),
           style = MaterialTheme.typography.titleLarge,
-          color = AkuraTextPrimary,
+          color = palette.textPrimary,
         )
       }
 
       Card(
-        colors = CardDefaults.cardColors(containerColor = AkuraSuccessContainer),
+        colors = CardDefaults.cardColors(containerColor = palette.successContainer),
         shape = RoundedCornerShape(20.dp),
         modifier =
           Modifier.fillMaxWidth()
-            .border(1.dp, AkuraSuccess.copy(alpha = 0.4f), RoundedCornerShape(20.dp)),
+            .border(1.dp, palette.success.copy(alpha = 0.45f), RoundedCornerShape(20.dp)),
       ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(
             text = stringResource(R.string.privacy_headline),
             style = MaterialTheme.typography.titleMedium,
-            color = AkuraSuccess,
+            color = palette.success,
           )
           Text(
             text = stringResource(R.string.privacy_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = AkuraTextPrimary,
+            color = palette.textPrimary,
           )
         }
       }
@@ -149,11 +143,12 @@ fun PrivacyScreen(
 
 @Composable
 private fun PrivacyPointCard(icon: ImageVector, title: String, detail: String) {
+  val palette = YakaThemeTokens.palette
   Card(
-    colors = CardDefaults.cardColors(containerColor = AkuraSurface),
+    colors = CardDefaults.cardColors(containerColor = palette.surface),
     shape = RoundedCornerShape(18.dp),
     modifier =
-      Modifier.fillMaxWidth().border(1.dp, AkuraOutlineSubtle, RoundedCornerShape(18.dp)),
+      Modifier.fillMaxWidth().border(1.dp, palette.outlineSubtle, RoundedCornerShape(18.dp)),
   ) {
     Row(
       modifier = Modifier.padding(16.dp),
@@ -162,19 +157,19 @@ private fun PrivacyPointCard(icon: ImageVector, title: String, detail: String) {
     ) {
       Box(
         modifier =
-          Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(AkuraAmberMuted),
+          Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(palette.accentContainer),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = icon,
           contentDescription = null,
-          tint = AkuraAmber,
+          tint = palette.accent,
           modifier = Modifier.size(20.dp),
         )
       }
       Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = AkuraTextPrimary)
-        Text(text = detail, style = MaterialTheme.typography.bodyMedium, color = AkuraTextSecondary)
+        Text(text = title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+        Text(text = detail, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
       }
     }
   }

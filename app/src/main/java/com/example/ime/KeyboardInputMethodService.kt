@@ -25,7 +25,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.ime.ui.KeyboardRootView
 import com.example.settings.KeyboardSettingsRepository
-import com.example.ui.theme.AkuraTheme
+import com.example.ui.theme.YakaTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,9 +33,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Real Android InputMethodService for Akurā Keyboard (අකුර).
- * Hosts the Jetpack Compose keyboard UI with proper Lifecycle, ViewModelStore, and
- * SavedStateRegistry owners attached to the IME window decorView.
+ * Real Android InputMethodService for Yaka Keyboard (යකා Keyboard).
+ * Hosts the lightweight Jetpack Compose keyboard UI with guarded Lifecycle, ViewModelStore,
+ * SavedStateRegistry owners, selection tracking, theme syncing, and optional haptic feedback.
  */
 class KeyboardInputMethodService :
   InputMethodService(), LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
@@ -60,13 +60,14 @@ class KeyboardInputMethodService :
   override fun onCreate() {
     super.onCreate()
     savedStateRegistryController.performRestore(null)
-    lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+    moveLifecycleTo(Lifecycle.State.CREATED)
 
     settingsRepository = KeyboardSettingsRepository(applicationContext)
     controller =
       KeyboardController(
         target = InputConnectionTarget { currentInputConnection },
         onSwitchIme = { switchToNextKeyboard() },
+        onHideKeyboard = { requestHideSelf(0) },
       )
 
     serviceScope.launch {
@@ -82,99 +83,119 @@ class KeyboardInputMethodService :
       it.setViewTreeSavedStateRegistryOwner(this)
     }
 
-    val composeView =
-      ComposeView(this).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setViewTreeLifecycleOwner(this@KeyboardInputMethodService)
-        setViewTreeViewModelStoreOwner(this@KeyboardInputMethodService)
-        setViewTreeSavedStateRegistryOwner(this@KeyboardInputMethodService)
-        setContent {
-          AkuraTheme {
-            val uiState by controller.state.collectAsState()
-            KeyboardRootView(
-              state = uiState,
-              onCharacter = {
-                performKeyHaptic()
-                controller.onCharacterKey(it)
-              },
-              onPunctuation = {
-                performKeyHaptic()
-                controller.onPunctuationKey(it)
-              },
-              onShortcut = {
-                performKeyHaptic()
-                controller.onShortcutSnippet(it)
-              },
-              onSpace = {
-                performKeyHaptic()
-                controller.onSpace()
-              },
-              onBackspace = {
-                performKeyHaptic()
-                controller.onBackspace()
-              },
-              onEnter = {
-                performKeyHaptic()
-                controller.onEnter()
-              },
-              onShiftTap = {
-                performKeyHaptic()
-                controller.onShiftTap()
-              },
-              onShiftLongPress = {
-                performKeyHaptic()
-                controller.onShiftLongPress()
-              },
-              onToggleLanguage = {
-                performKeyHaptic()
-                controller.onToggleLanguage()
-              },
-              onSelectSuggestion = {
-                performKeyHaptic()
-                controller.onSelectSuggestion(it)
-              },
-              onSetLayout = {
-                performKeyHaptic()
-                controller.onSetLayout(it)
-              },
-              onSelectEmojiCategory = { controller.onSelectEmojiCategory(it) },
-              onEmojiSelected = {
-                performKeyHaptic()
-                controller.onEmojiSelected(it)
-              },
-              onSwitchIme = {
-                performKeyHaptic()
-                controller.onSwitchToNextIme()
-              },
-            )
-          }
+    return ComposeView(this).apply {
+      setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+      setViewTreeLifecycleOwner(this@KeyboardInputMethodService)
+      setViewTreeViewModelStoreOwner(this@KeyboardInputMethodService)
+      setViewTreeSavedStateRegistryOwner(this@KeyboardInputMethodService)
+      setContent {
+        val uiState by controller.state.collectAsState()
+        YakaTheme(themeMode = uiState.themeMode) {
+          KeyboardRootView(
+            state = uiState,
+            onCharacter = {
+              performKeyHaptic()
+              controller.onCharacterKey(it)
+            },
+            onPunctuation = {
+              performKeyHaptic()
+              controller.onPunctuationKey(it)
+            },
+            onShortcut = {
+              performKeyHaptic()
+              controller.onShortcutSnippet(it)
+            },
+            onSpace = {
+              performKeyHaptic()
+              controller.onSpace()
+            },
+            onBackspace = {
+              performKeyHaptic()
+              controller.onBackspace()
+            },
+            onEnter = {
+              performKeyHaptic()
+              controller.onEnter()
+            },
+            onShiftTap = {
+              performKeyHaptic()
+              controller.onShiftTap()
+            },
+            onShiftLongPress = {
+              performKeyHaptic()
+              controller.onShiftLongPress()
+            },
+            onToggleLanguage = {
+              performKeyHaptic()
+              controller.onToggleLanguage()
+            },
+            onSelectSuggestion = {
+              performKeyHaptic()
+              controller.onSelectSuggestion(it)
+            },
+            onSetLayout = {
+              performKeyHaptic()
+              controller.onSetLayout(it)
+            },
+            onSelectEmojiCategory = { controller.onSelectEmojiCategory(it) },
+            onEmojiSelected = {
+              performKeyHaptic()
+              controller.onEmojiSelected(it)
+            },
+            onSwitchIme = {
+              performKeyHaptic()
+              controller.onSwitchToNextIme()
+            },
+            onHideKeyboard = {
+              performKeyHaptic()
+              controller.onDismissKeyboard()
+            },
+          )
         }
       }
-    return composeView
+    }
   }
 
   override fun onWindowShown() {
     super.onWindowShown()
-    lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-    lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+    moveLifecycleTo(Lifecycle.State.RESUMED)
   }
 
   override fun onWindowHidden() {
-    lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-    lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+    moveLifecycleTo(Lifecycle.State.CREATED)
     super.onWindowHidden()
   }
 
   override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
     super.onStartInput(attribute, restarting)
     controller.setHasNextInputMethod(hasOtherInputMethod())
-    controller.onStartInput(attribute)
+    controller.onStartInput(attribute, restarting)
   }
 
   override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
     super.onStartInputView(editorInfo, restarting)
+    moveLifecycleTo(Lifecycle.State.RESUMED)
     controller.setHasNextInputMethod(hasOtherInputMethod())
-    controller.onStartInput(editorInfo)
+    controller.onStartInput(editorInfo, restarting)
+  }
+
+  override fun onUpdateSelection(
+    oldSelStart: Int,
+    oldSelEnd: Int,
+    newSelStart: Int,
+    newSelEnd: Int,
+    candidatesStart: Int,
+    candidatesEnd: Int,
+  ) {
+    super.onUpdateSelection(
+      oldSelStart,
+      oldSelEnd,
+      newSelStart,
+      newSelEnd,
+      candidatesStart,
+      candidatesEnd,
+    )
+    controller.onSelectionChanged(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
   }
 
   override fun onFinishInput() {
@@ -187,9 +208,14 @@ class KeyboardInputMethodService :
   override fun onDestroy() {
     controller.onFinishInput()
     serviceScope.cancel()
-    lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+    moveLifecycleTo(Lifecycle.State.DESTROYED)
     store.clear()
     super.onDestroy()
+  }
+
+  private fun moveLifecycleTo(target: Lifecycle.State) {
+    if (lifecycleRegistry.currentState == Lifecycle.State.DESTROYED) return
+    lifecycleRegistry.currentState = target
   }
 
   private fun hasOtherInputMethod(): Boolean {
@@ -221,10 +247,10 @@ class KeyboardInputMethodService :
 
     if (!vibrator.hasVibrator()) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      vibrator.vibrate(VibrationEffect.createOneShot(14L, VibrationEffect.DEFAULT_AMPLITUDE))
+      vibrator.vibrate(VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE))
     } else {
       @Suppress("DEPRECATION")
-      vibrator.vibrate(14L)
+      vibrator.vibrate(12L)
     }
   }
 }

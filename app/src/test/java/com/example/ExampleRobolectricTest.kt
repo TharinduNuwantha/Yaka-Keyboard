@@ -19,9 +19,12 @@ import org.robolectric.annotation.Config
 class ExampleRobolectricTest {
 
   @Test
-  fun appNameMatchesAkuraKeyboard() {
+  fun brandingStringsMatchYakaKeyboard() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    assertEquals("Akurā Keyboard", context.getString(R.string.app_name))
+    assertEquals("Yaka Keyboard", context.getString(R.string.app_name))
+    assertEquals("යකා Keyboard", context.getString(R.string.app_name_sinhala))
+    assertEquals("Sinhala & English Keyboard", context.getString(R.string.app_short_desc))
+    assertEquals("Productivity", context.getString(R.string.app_category))
   }
 
   @Test

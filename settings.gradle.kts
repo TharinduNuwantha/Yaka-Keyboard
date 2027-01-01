@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Akurā Keyboard"
+rootProject.name = "Yaka Keyboard"
 
 include(":app")

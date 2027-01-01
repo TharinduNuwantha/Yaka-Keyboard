@@ -11,10 +11,10 @@ import com.example.R
 val PlusJakartaSansFamily = FontFamily(Font(R.font.plus_jakarta_sans, FontWeight.Normal))
 val InterFamily = FontFamily(Font(R.font.inter, FontWeight.Normal))
 
-// System sans-serif fallback ensures complete Noto Sans Sinhala OpenType/HarfBuzz shaping
+// System sans-serif fallback ensures full Noto Sans Sinhala HarfBuzz OpenType shaping
 val SinhalaSafeFamily = FontFamily.SansSerif
 
-val AkuraTypography =
+val YakaTypography =
   Typography(
     displaySmall =
       TextStyle(
@@ -27,7 +27,7 @@ val AkuraTypography =
     headlineMedium =
       TextStyle(
         fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.25).sp,
@@ -77,7 +77,7 @@ val AkuraTypography =
     labelSmall =
       TextStyle(
         fontFamily = InterFamily,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 11.sp,
         lineHeight = 14.sp,
       ),

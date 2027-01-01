@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="akura_background">#FF111113</color>
-    <color name="akura_amber">#FFF59E0B</color>
+    <color name="yaka_window_bg">#FFF5F2EC</color>
+    <color name="yaka_amber">#FFF59E0B</color>
+    <color name="yaka_vermilion">#FFEA580C</color>
 </resources>
