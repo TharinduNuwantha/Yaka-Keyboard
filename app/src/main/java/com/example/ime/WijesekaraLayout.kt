@@ -52,7 +52,7 @@ object WijesekaraLayout {
     listOf(
       WijesekaraKey("a", normal = "\u0DCA", shifted = "\u0DDF", normalLabel = "්", shiftedLabel = "ෟ"),
       WijesekaraKey("s", normal = "\u0DD2", shifted = "\u0DD3", normalLabel = "ි", shiftedLabel = "ී"),
-      WijesekaraKey("d", normal = "\u0DCF", shifted = "\u0DD8", normalLabel = "ා", shiftedLabel = "ෘ"),
+      WijesekaraKey("d", normal = "\u0DCF", shifted = "\u0DF2", normalLabel = "ා", shiftedLabel = "ෲ"),
       WijesekaraKey("f", normal = "\u0DD9", shifted = "\u0DC6", normalLabel = "ෙ", shiftedLabel = "ෆ"),
       WijesekaraKey("g", normal = "\u0DA7", shifted = "\u0DA8", normalLabel = "ට", shiftedLabel = "ඨ"),
       WijesekaraKey("h", normal = "\u0DBA", shifted = "$HAL$ZWJ\u0DBA", normalLabel = "ය", shiftedLabel = "්‍ය"),

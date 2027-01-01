@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
 import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -618,7 +619,7 @@ private fun WijesekaraLettersLayout(
         cornerRadius = cornerRadius,
         height = compactHeight,
         showActiveDot = state.shiftState == ShiftState.CAPS_LOCK,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         testTag = "key_shift",
       )
 
@@ -655,7 +656,7 @@ private fun WijesekaraLettersLayout(
         cornerRadius = cornerRadius,
         height = compactHeight,
         longPressDelayMs = state.longPressDurationMs.toLong(),
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         testTag = "key_backspace",
       )
     }
@@ -820,7 +821,7 @@ private fun LettersLayout(
         iconSize = 23.dp,
         showActiveDot = state.shiftState == ShiftState.CAPS_LOCK,
         activeDotColor = palette.onAccent,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         testTag = "key_shift",
       )
 
@@ -853,7 +854,7 @@ private fun LettersLayout(
         cornerRadius = cornerRadius,
         height = keyHeight,
         longPressDelayMs = state.longPressDurationMs.toLong(),
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         testTag = "key_backspace",
       )
     }
@@ -916,7 +917,7 @@ private fun BottomActionRow(
       height = keyHeight,
       fontSize = 13.sp,
       fontWeight = FontWeight.SemiBold,
-      animateEffects = state.keypressEffectsEnabled,
+      animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       testTag = "key_symbols",
     )
 
@@ -934,7 +935,7 @@ private fun BottomActionRow(
       cornerRadius = cornerRadius,
       height = keyHeight,
       fontSize = 18.sp,
-      animateEffects = state.keypressEffectsEnabled,
+      animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
     )
 
     if (state.hasNextInputMethod) {
@@ -949,7 +950,7 @@ private fun BottomActionRow(
         cornerRadius = cornerRadius,
         height = keyHeight,
         iconSize = 19.dp,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       )
     }
 
@@ -965,7 +966,7 @@ private fun BottomActionRow(
         cornerRadius = cornerRadius,
         height = keyHeight,
         iconSize = 20.dp,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         testTag = "key_emoji",
       )
     }
@@ -997,7 +998,7 @@ private fun BottomActionRow(
       fontWeight = FontWeight.Medium,
       showHomingBar = true,
       homingBarColor = if (isSinhalaMode) palette.accent else palette.textTertiary.copy(alpha = 0.45f),
-      animateEffects = state.keypressEffectsEnabled,
+      animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       testTag = "key_space",
       accessibilityLabel = "Space",
     )
@@ -1014,7 +1015,7 @@ private fun BottomActionRow(
       cornerRadius = cornerRadius,
       height = keyHeight,
       fontSize = 20.sp,
-      animateEffects = state.keypressEffectsEnabled,
+      animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       testTag = "key_period",
     )
 
@@ -1025,7 +1026,7 @@ private fun BottomActionRow(
       cornerRadius = cornerRadius,
       borderWidth = borderWidth,
       lipDepth = lipDepth,
-      animateEffects = state.keypressEffectsEnabled,
+      animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       modifier = Modifier.weight(1.42f),
     )
   }
@@ -1112,7 +1113,7 @@ private fun SymbolsLayout(
         height = keyHeight,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       )
       val row3Count = row3.size.coerceAtLeast(1)
       row3.forEachIndexed { idx, sym ->
@@ -1139,7 +1140,7 @@ private fun SymbolsLayout(
         cornerRadius = cornerRadius,
         height = keyHeight,
         longPressDelayMs = state.longPressDurationMs.toLong(),
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         modifier = Modifier.weight(1.45f),
       )
     }
@@ -1159,7 +1160,7 @@ private fun SymbolsLayout(
         height = keyHeight,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       )
       KeyCap(
         label = ",",
@@ -1173,7 +1174,7 @@ private fun SymbolsLayout(
         cornerRadius = cornerRadius,
         height = keyHeight,
         fontSize = 18.sp,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       )
       if (state.hasNextInputMethod) {
         IconKeyCap(
@@ -1187,7 +1188,7 @@ private fun SymbolsLayout(
           cornerRadius = cornerRadius,
           height = keyHeight,
           iconSize = 19.dp,
-          animateEffects = state.keypressEffectsEnabled,
+          animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         )
       }
       IconKeyCap(
@@ -1203,7 +1204,7 @@ private fun SymbolsLayout(
         lipDepth = lipDepth,
         cornerRadius = cornerRadius,
         height = keyHeight,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       )
       KeyCap(
         label = ".",
@@ -1217,7 +1218,7 @@ private fun SymbolsLayout(
         cornerRadius = cornerRadius,
         height = keyHeight,
         fontSize = 20.sp,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
       )
       EnterKeyCap(
         enterAction = state.enterAction,
@@ -1226,7 +1227,7 @@ private fun SymbolsLayout(
         cornerRadius = cornerRadius,
         borderWidth = borderWidth,
         lipDepth = lipDepth,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         modifier = Modifier.weight(1.45f),
       )
     }
@@ -1462,7 +1463,8 @@ private fun EmojiPickerLayout(
         val selected = state.emojiSearchQuery.isBlank() && state.emojiCategoryIndex == id
         Box(
           modifier =
-            Modifier.size(width = 38.dp, height = 34.dp)
+            Modifier.minimumInteractiveComponentSize()
+              .size(width = 38.dp, height = 34.dp)
               .clip(RoundedCornerShape(9.dp))
               .background(if (selected) palette.accentContainer else Color.Transparent)
               .border(
@@ -1487,7 +1489,8 @@ private fun EmojiPickerLayout(
         val active = state.emojiSearchQuery == tag
         Box(
           modifier =
-            Modifier.clip(RoundedCornerShape(8.dp))
+            Modifier.minimumInteractiveComponentSize()
+              .clip(RoundedCornerShape(8.dp))
               .background(if (active) palette.accent else palette.keyCapFunction)
               .clickable { onSearchChange(if (active) "" else tag) }
               .padding(horizontal = 9.dp, vertical = 3.dp)
@@ -1554,7 +1557,7 @@ private fun EmojiPickerLayout(
         height = 42.dp,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         modifier = Modifier.size(width = 66.dp, height = 42.dp),
       )
 
@@ -1566,7 +1569,7 @@ private fun EmojiPickerLayout(
         onTrigger = onBackspace,
         height = 42.dp,
         longPressDelayMs = state.longPressDurationMs.toLong(),
-        animateEffects = state.keypressEffectsEnabled,
+        animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
         modifier = Modifier.size(width = 64.dp, height = 42.dp),
       )
     }

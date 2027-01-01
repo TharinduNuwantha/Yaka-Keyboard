@@ -100,6 +100,8 @@ class KeyboardController(
   private var currentImeActionId: Int = EditorInfo.IME_ACTION_NONE
   private var lastSpaceTapMs: Long = 0L
   private var lastWordBufferForEnglishShortcuts: String = ""
+  private var stylishReplaceBeforeLength: Int = 0
+  private var stylishFromComposing: Boolean = false
 
   fun updateSettings(settings: KeyboardSettings) {
     _state.update { current ->
@@ -206,6 +208,8 @@ class KeyboardController(
 
     lastSpaceTapMs = 0L
     lastWordBufferForEnglishShortcuts = ""
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     val initialMode = KeyboardLayoutManager.resolveInitialMode(mode, _state.value.preferredInputMode)
     val autoShift = shouldAutoCapitalize(mode, initialMode)
     _state.update {
@@ -251,6 +255,8 @@ class KeyboardController(
   fun onFinishInput() {
     lastSpaceTapMs = 0L
     lastWordBufferForEnglishShortcuts = ""
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     _state.update {
       it.copy(
         composingRaw = "",
@@ -263,6 +269,8 @@ class KeyboardController(
 
   fun onCharacterKey(rawChar: String) {
     lastSpaceTapMs = 0L
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     val current = _state.value
 
     if (
@@ -330,6 +338,8 @@ class KeyboardController(
   /** Commits a direct Unicode string from the Sinhala Wijesekara layout. */
   fun onWijesekaraKey(key: WijesekaraKey) {
     lastSpaceTapMs = 0L
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     val current = _state.value
     if (current.isSecureField) return
     val text = key.output(current.isUppercase)
@@ -385,6 +395,8 @@ class KeyboardController(
   fun onPunctuationKey(punctuation: String) {
     lastSpaceTapMs = 0L
     lastWordBufferForEnglishShortcuts = ""
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     if (_state.value.composingRaw.isNotEmpty()) {
       commitActiveComposing()
     }
@@ -395,6 +407,8 @@ class KeyboardController(
   fun onSpace(nowMs: Long = System.currentTimeMillis()) {
     val current = _state.value
     lastWordBufferForEnglishShortcuts = ""
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     if (current.composingRaw.isNotEmpty()) {
       val wordToCommit = current.primarySuggestion ?: current.composingRaw
       _state.update {
@@ -443,6 +457,8 @@ class KeyboardController(
 
   fun onBackspace() {
     lastSpaceTapMs = 0L
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     val current = _state.value
     if (current.composingRaw.isNotEmpty()) {
       val nextRaw = current.composingRaw.dropLast(1)
@@ -485,7 +501,7 @@ class KeyboardController(
       return
     }
 
-    val before = target.getTextBeforeCursor(16)
+    val before = target.getTextBeforeCursor(32)
     if (!before.isNullOrEmpty()) {
       val deleteLen = UnicodeGraphemeHelper.lengthOfLastGraphemeCluster(before)
       target.deleteSurroundingText(deleteLen, 0)
@@ -497,6 +513,8 @@ class KeyboardController(
   fun onEnter() {
     lastSpaceTapMs = 0L
     lastWordBufferForEnglishShortcuts = ""
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     if (_state.value.composingRaw.isNotEmpty()) {
       commitActiveComposing()
     }
@@ -527,6 +545,12 @@ class KeyboardController(
     onSelectInputMode(KeyboardLayoutManager.nextMode(current.inputMode))
   }
 
+  fun onSystemSubtypeChanged(mode: KeyboardInputMode) {
+    val current = _state.value
+    if (current.isSecureField || current.isNumericPad || current.inputMode == mode) return
+    onSelectInputMode(mode)
+  }
+
   fun onSelectInputMode(mode: KeyboardInputMode) {
     val current = _state.value
     if (current.isSecureField || current.isNumericPad) return
@@ -534,6 +558,8 @@ class KeyboardController(
       commitActiveComposing()
     }
     lastWordBufferForEnglishShortcuts = ""
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     _state.update {
       it.copy(
         inputMode = mode,
@@ -571,6 +597,8 @@ class KeyboardController(
   }
 
   fun onSetLayout(layout: KeyboardLayout) {
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
     if (_state.value.composingRaw.isNotEmpty()) {
       commitActiveComposing()
     }
@@ -582,27 +610,46 @@ class KeyboardController(
     if (current.isSecureField && (panel == KeyboardPanel.CLIPBOARD || panel == KeyboardPanel.VOICE || panel == KeyboardPanel.STYLISH_TEXT)) {
       return
     }
+    val next = if (current.activePanel == panel) KeyboardPanel.NONE else panel
     val candidateWord =
-      if (panel == KeyboardPanel.STYLISH_TEXT) {
+      if (next == KeyboardPanel.STYLISH_TEXT) {
         val selected = target.getSelectedText()?.toString()?.trim().orEmpty()
         val beforeWord =
           target.getTextBeforeCursor(32)?.toString()
             ?.substringAfterLast(' ')
             ?.substringAfterLast('\n')
-            ?.trim()
             .orEmpty()
         when {
-          selected.isNotEmpty() -> selected
-          current.composingRaw.isNotEmpty() -> current.composingRaw
-          beforeWord.isNotEmpty() && beforeWord.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } -> beforeWord
-          else -> current.stylishSourceWord.ifBlank { "Yaka" }
+          selected.isNotEmpty() -> {
+            stylishReplaceBeforeLength = 0
+            stylishFromComposing = false
+            selected
+          }
+          current.composingRaw.isNotEmpty() -> {
+            stylishReplaceBeforeLength = 0
+            stylishFromComposing = true
+            current.composingRaw
+          }
+          beforeWord.isNotBlank() && beforeWord.any { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' } -> {
+            stylishReplaceBeforeLength = beforeWord.length
+            stylishFromComposing = false
+            beforeWord
+          }
+          else -> {
+            stylishReplaceBeforeLength = 0
+            stylishFromComposing = false
+            current.stylishSourceWord.ifBlank { "Yaka" }
+          }
         }
-      } else current.stylishSourceWord
+      } else {
+        stylishReplaceBeforeLength = 0
+        stylishFromComposing = false
+        current.stylishSourceWord
+      }
 
-    if (current.composingRaw.isNotEmpty() && panel != KeyboardPanel.NONE) {
+    if (current.composingRaw.isNotEmpty() && next != KeyboardPanel.NONE && next != KeyboardPanel.STYLISH_TEXT) {
       commitActiveComposing()
     }
-    val next = if (current.activePanel == panel) KeyboardPanel.NONE else panel
     _state.update {
       it.copy(
         activePanel = next,
@@ -613,10 +660,31 @@ class KeyboardController(
     }
   }
 
-  /** Inserts a decorated Unicode string (and optionally replaces current selection/word). */
+  /** Inserts a decorated Unicode string, cleanly replacing the captured word or composing span. */
   fun onInsertStyledText(styledText: String) {
     if (styledText.isEmpty() || _state.value.isSecureField) return
-    onInsertPlainText(styledText, closePanel = true)
+    val replaceLen = stylishReplaceBeforeLength
+    val fromComposing = stylishFromComposing
+    stylishReplaceBeforeLength = 0
+    stylishFromComposing = false
+    lastSpaceTapMs = 0L
+    lastWordBufferForEnglishShortcuts = ""
+    if (fromComposing) {
+      _state.update {
+        it.copy(
+          composingRaw = "",
+          suggestions = emptyList(),
+          shortcutSuggestions = emptyList(),
+          activePanel = KeyboardPanel.NONE,
+        )
+      }
+      target.commitText(styledText, 1)
+    } else {
+      if (replaceLen > 0) {
+        target.deleteSurroundingText(replaceLen, 0)
+      }
+      onInsertPlainText(styledText, closePanel = true)
+    }
   }
 
   // ---- Built-in safe Calculator actions ----

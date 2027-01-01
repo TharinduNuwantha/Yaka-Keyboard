@@ -70,6 +70,10 @@ class AppSearchManager(private val context: Context) {
       true
     }.getOrDefault(false)
 
+  fun releaseCache() {
+    cachedApps = null
+  }
+
   private fun drawableToBitmap(drawable: Drawable, sizePx: Int): Bitmap {
     val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)

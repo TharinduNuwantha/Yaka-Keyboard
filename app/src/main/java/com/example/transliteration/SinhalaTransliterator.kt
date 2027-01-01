@@ -385,7 +385,8 @@ object SinhalaTransliterator {
     return code in 0x0DCF..0x0DDF || code in 0x0DF2..0x0DF3
   }
 
-  private fun isTransliteratableLetter(ch: Char): Boolean = ch.isLetter() || ch == 'ḷ'
+  private fun isTransliteratableLetter(ch: Char): Boolean =
+    ch in 'a'..'z' || ch in 'A'..'Z' || ch == 'ḷ'
 
   private fun startsWithVowel(text: String, index: Int): Boolean =
     matchLongest(text, index, independentVowels) != null

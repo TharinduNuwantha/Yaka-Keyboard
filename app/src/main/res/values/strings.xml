@@ -36,7 +36,7 @@
     <string name="step_test_desc">Try Singlish conversion, English typing, and smart field layouts.</string>
     <string name="setup_test_cta">Open Typing Test</string>
     <string name="setup_settings_cta">Settings</string>
-    <string name="offline_badge">100% Offline • Zero Logging</string>
+    <string name="offline_badge">Offline Core Typing • Zero Logging</string>
 
     <!-- Test Screen -->
     <string name="test_title">Test Keyboard</string>
@@ -69,14 +69,14 @@
     <string name="settings_vibration">Keypress vibration</string>
     <string name="settings_vibration_desc">Crisp haptic feedback on each key tap</string>
     <string name="settings_privacy_row">Privacy &amp; offline guarantee</string>
-    <string name="settings_privacy_row_desc">No internet, no accounts, zero typing data collected</string>
+    <string name="settings_privacy_row_desc">Offline core typing, no accounts, zero keystroke logging</string>
     <string name="settings_about">About Yaka Keyboard</string>
     <string name="settings_about_desc">Version 1.0.0 • Productivity • Sinhala &amp; English Keyboard</string>
 
     <!-- Privacy Screen -->
     <string name="privacy_title">Privacy Information</string>
     <string name="privacy_headline">Your words never leave your device.</string>
-    <string name="privacy_body">Yaka Keyboard v1.0.0 works completely offline and private by default. Every keystroke and Sinhala conversion runs locally on your phone.</string>
+    <string name="privacy_body">Yaka Keyboard v1.0.0 runs all core typing, Sinhala conversion, themes, and tools offline with zero INTERNET permission. Optional Voice Typing delegates audio to your device\'s speech service (which may use a network depending on your provider).</string>
 
     <!-- Accessibility Content Descriptions -->
     <string name="cd_app_logo">Yaka Keyboard emblem</string>

@@ -6,18 +6,21 @@
         android:icon="@mipmap/ic_launcher"
         android:imeSubtypeLocale="si_LK"
         android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="mode=si_phonetic"
         android:isAsciiCapable="true"
         android:label="@string/subtype_sinhala" />
     <subtype
         android:icon="@mipmap/ic_launcher"
         android:imeSubtypeLocale="si_LK"
         android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="mode=si_wijesekara"
         android:isAsciiCapable="false"
         android:label="@string/subtype_sinhala_wijesekara" />
     <subtype
         android:icon="@mipmap/ic_launcher"
         android:imeSubtypeLocale="en_US"
         android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="mode=en"
         android:isAsciiCapable="true"
         android:label="@string/subtype_english" />
 </input-method>

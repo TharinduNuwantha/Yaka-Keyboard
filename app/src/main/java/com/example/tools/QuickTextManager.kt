@@ -18,7 +18,7 @@ data class TextShortcut(
 
 /**
  * Local DataStore-backed Quick Text Shortcuts manager supporting both Sinhala and English.
- * Comes seeded with 3 helpful Sri Lankan starter shortcuts on first install until cleared or edited.
+ * Comes seeded with 4 helpful Sri Lankan starter shortcuts on first install until cleared or edited.
  */
 class QuickTextManager(private val context: Context) {
 

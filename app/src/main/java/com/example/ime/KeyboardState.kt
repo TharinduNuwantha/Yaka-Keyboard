@@ -95,7 +95,7 @@ data class KeyboardUiState(
   val clipboardStatusMessage: String? = null,
   val emojiHistory: EmojiHistoryState = EmojiHistoryState(),
   val emojiSearchQuery: String = "",
-  val emojiCategoryIndex: Int = 0, // -3=Recent, -2=Frequent, -1=Favorites, 0..3=categories
+  val emojiCategoryIndex: Int = 0, // -3=Recent, -2=Frequent, -1=Favorites, 0..8=9 categories
   val calculatorExpression: String = "",
   val calculatorPreview: String? = null,
   val calculatorError: String? = null,

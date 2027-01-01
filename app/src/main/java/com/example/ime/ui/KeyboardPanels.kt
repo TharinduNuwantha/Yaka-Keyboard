@@ -336,7 +336,7 @@ fun CalculatorPanel(
               contentDescription = "Delete",
               onTrigger = { onKey("DEL") },
               height = 44.dp,
-              animateEffects = state.keypressEffectsEnabled,
+              animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
               modifier = Modifier.weight(1f),
             )
           } else {
@@ -364,7 +364,7 @@ fun CalculatorPanel(
                   isOp -> palette.onAccentContainer
                   else -> palette.textPrimary
                 },
-              animateEffects = state.keypressEffectsEnabled,
+              animateEffects = state.keypressEffectsEnabled && !state.simplifiedAppearance,
               testTag = "calc_key_$token",
             )
           }
@@ -562,7 +562,8 @@ fun ClipboardPanel(
         val selected = searchQuery == key
         Box(
           modifier =
-            Modifier.clip(RoundedCornerShape(8.dp))
+            Modifier.minimumInteractiveComponentSize()
+              .clip(RoundedCornerShape(8.dp))
               .background(if (selected) palette.accentContainer else palette.keyCapFunction)
               .clickable { onSearchChange(key) }
               .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -583,7 +584,12 @@ fun ClipboardPanel(
     if (displayed.isEmpty()) {
       Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
         Text(
-          text = "Tap \"Save copied\" to save non-sensitive text locally. Never stores passwords or monitors in background.",
+          text =
+            if (searchQuery == "__PINNED__") {
+              "No pinned clips yet. Tap the pin icon on any saved item."
+            } else {
+              "Tap \"Save copied\" to save non-sensitive text locally. Never stores passwords or monitors in background."
+            },
           color = palette.textSecondary,
           fontSize = 12.sp,
           textAlign = TextAlign.Center,
@@ -733,7 +739,7 @@ fun AppSearchPanel(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
-        items(apps.take(24), key = { it.packageName }) { app ->
+        items(apps, key = { it.packageName }) { app ->
           Column(
             modifier =
               Modifier.clip(RoundedCornerShape(11.dp))

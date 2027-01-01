@@ -10,6 +10,8 @@ import android.os.VibratorManager
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.InputMethodSubtype
+import com.example.settings.KeyboardInputMode
 import com.example.MainActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -78,6 +80,7 @@ class KeyboardInputMethodService :
   private var cachedHasVibrator: Boolean = false
   private var cachedAudioManager: AudioManager? = null
   private var currentRetentionLimit: Int = 25
+  private var lastInputFieldSignature: String? = null
 
   override fun onCreate() {
     super.onCreate()
@@ -325,6 +328,7 @@ class KeyboardInputMethodService :
 
   override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
     super.onStartInput(attribute, restarting)
+    lastInputFieldSignature = editorSignature(attribute)
     controller.setHasNextInputMethod(hasOtherInputMethod())
     controller.onStartInput(attribute, restarting)
   }
@@ -334,7 +338,26 @@ class KeyboardInputMethodService :
     controller.setKeyboardVisible(true)
     moveLifecycleTo(Lifecycle.State.RESUMED)
     controller.setHasNextInputMethod(hasOtherInputMethod())
-    controller.onStartInput(editorInfo, restarting)
+    val signature = editorSignature(editorInfo)
+    if (signature != lastInputFieldSignature || !restarting) {
+      if (signature != lastInputFieldSignature) {
+        lastInputFieldSignature = signature
+        controller.onStartInput(editorInfo, restarting)
+      }
+    }
+  }
+
+  override fun onCurrentInputMethodSubtypeChanged(newSubtype: InputMethodSubtype?) {
+    super.onCurrentInputMethodSubtypeChanged(newSubtype)
+    val extra = newSubtype?.extraValue ?: return
+    val mode =
+      when {
+        extra.contains("mode=si_wijesekara") -> KeyboardInputMode.SINHALA_WIJESEKARA
+        extra.contains("mode=en") -> KeyboardInputMode.ENGLISH
+        extra.contains("mode=si_phonetic") -> KeyboardInputMode.SINHALA_PHONETIC
+        else -> null
+      } ?: return
+    controller.onSystemSubtypeChanged(mode)
   }
 
   override fun onUpdateSelection(
@@ -358,6 +381,7 @@ class KeyboardInputMethodService :
 
   override fun onFinishInput() {
     controller.setKeyboardVisible(false)
+    lastInputFieldSignature = null
     voiceTypingManager.cancel()
     controller.onFinishInput()
     super.onFinishInput()
@@ -365,15 +389,35 @@ class KeyboardInputMethodService :
 
   override fun onEvaluateFullscreenMode(): Boolean = false
 
+  override fun onLowMemory() {
+    super.onLowMemory()
+    appSearchManager.releaseCache()
+    backgroundManager.releaseCache()
+  }
+
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    if (level >= TRIM_MEMORY_BACKGROUND) {
+      appSearchManager.releaseCache()
+    }
+  }
+
   override fun onDestroy() {
     controller.setKeyboardVisible(false)
+    lastInputFieldSignature = null
     voiceTypingManager.release()
     backgroundManager.releaseCache()
+    appSearchManager.releaseCache()
     controller.onFinishInput()
     serviceScope.cancel()
     moveLifecycleTo(Lifecycle.State.DESTROYED)
     store.clear()
     super.onDestroy()
+  }
+
+  private fun editorSignature(info: EditorInfo?): String? {
+    if (info == null) return null
+    return "${info.packageName}|${info.fieldId}|${info.inputType}|${info.imeOptions}"
   }
 
   private fun moveLifecycleTo(target: Lifecycle.State) {
