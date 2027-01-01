@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ime.ImeSetupStatus
+import com.example.ui.components.YakaOrnamentalDivider
+import com.example.ui.components.YakaSectionHeader
+import com.example.ui.theme.FrauncesDisplayFamily
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 
@@ -108,6 +111,7 @@ fun TestScreen(
         Text(
           text = stringResource(R.string.test_title),
           style = MaterialTheme.typography.headlineMedium,
+          fontFamily = FrauncesDisplayFamily,
           color = palette.textPrimary,
         )
         TextButton(
@@ -165,11 +169,12 @@ fun TestScreen(
         }
       }
 
+      YakaOrnamentalDivider()
+
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-          text = stringResource(R.string.test_examples_title),
-          style = MaterialTheme.typography.labelMedium,
-          color = palette.textSecondary,
+        YakaSectionHeader(
+          title = stringResource(R.string.test_examples_title),
+          trailingText = "Singlish → සිංහල",
         )
         Row(
           modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),

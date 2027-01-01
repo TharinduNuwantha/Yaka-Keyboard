@@ -47,8 +47,10 @@ import com.example.themes.KeyboardThemeConfig
 import com.example.themes.LiveBackgroundMode
 import com.example.themes.RGBEffectManager
 import com.example.themes.RgbEffectMode
+import com.example.themes.ThemeCategory
 import com.example.themes.isSystemAnimationEnabled
 import com.example.themes.rememberEffectPhase
+import com.example.ui.components.YakaBrandEmblem
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 
@@ -150,6 +152,19 @@ fun KeyboardLivePreview(
 
     Column(modifier = Modifier.fillMaxWidth()) {
       if (!compact) {
+        // Subtle top lacquer hairline for Heritage themes
+        if (ThemeCategory.HERITAGE in theme.categories) {
+          Box(
+            modifier =
+              Modifier.fillMaxWidth()
+                .height(2.dp)
+                .background(
+                  androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    listOf(Color.Transparent, palette.accent.copy(alpha = 0.78f), palette.accentSecondary.copy(alpha = 0.78f), Color.Transparent)
+                  )
+                )
+          )
+        }
         // Preview suggestion / toolbar strip
         val stripColor =
           Color(if (layoutMode == PreviewLayoutMode.PHONETIC) theme.suggestionBgColor else theme.toolbarBgColor)
@@ -163,6 +178,11 @@ fun KeyboardLivePreview(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            YakaBrandEmblem(
+              size = 16.dp,
+              monochrome = true,
+              tint = palette.accent.copy(alpha = 0.85f),
+            )
             if (layoutMode == PreviewLayoutMode.PHONETIC) {
               listOf("ආයුබෝවන්", "කොහොමද", "ලංකා").forEachIndexed { idx, word ->
                 Box(
@@ -496,10 +516,12 @@ fun ThemeThumbnailCard(
   modifier: Modifier = Modifier,
 ) {
   val palette = YakaThemeTokens.palette
+  val isHeritage = ThemeCategory.HERITAGE in theme.categories
   val borderColor =
     when {
       isSelected -> palette.accent
       isActive -> palette.success
+      isHeritage -> Color(theme.accentColor).copy(alpha = 0.42f)
       else -> palette.outlineSubtle
     }
   val hasEffect = theme.rgbMode != RgbEffectMode.NONE || theme.liveMode != LiveBackgroundMode.NONE
@@ -528,7 +550,7 @@ fun ThemeThumbnailCard(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Column(modifier = Modifier.weight(1f)) {
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
           text = theme.name,
           color = palette.textPrimary,
@@ -541,12 +563,28 @@ fun ThemeThumbnailCard(
           horizontalArrangement = Arrangement.spacedBy(4.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Box(
-            modifier =
-              Modifier.size(8.dp)
-                .clip(CircleShape)
-                .background(Color(theme.accentColor))
-          )
+          // 3-dot lacquer palette swatch so every theme reads distinctly at a glance
+          Row(horizontalArrangement = Arrangement.spacedBy((-2).dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+              modifier =
+                Modifier.size(8.dp)
+                  .clip(CircleShape)
+                  .background(Color(theme.backgroundColor))
+                  .border(0.75.dp, palette.outline, CircleShape)
+            )
+            Box(
+              modifier =
+                Modifier.size(8.dp)
+                  .clip(CircleShape)
+                  .background(Color(theme.accentColor))
+            )
+            Box(
+              modifier =
+                Modifier.size(8.dp)
+                  .clip(CircleShape)
+                  .background(Color(theme.accentSecondaryColor))
+            )
+          }
           val tag =
             when {
               theme.isCustom -> "Custom"
@@ -554,14 +592,18 @@ fun ThemeThumbnailCard(
               theme.rgbMode != RgbEffectMode.NONE -> "RGB"
               theme.liveMode != LiveBackgroundMode.NONE -> "Live"
               theme.photoFileName != null -> "Photo"
+              isHeritage && theme.isDark -> "Heritage"
+              isHeritage -> "Heritage • Light"
               theme.isDark -> "Dark"
               else -> "Light"
             }
           Text(
             text = tag,
-            color = palette.textTertiary,
-            fontSize = 11.sp,
+            color = if (isHeritage) palette.accent else palette.textTertiary,
+            fontSize = 10.sp,
+            fontWeight = if (isHeritage) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }

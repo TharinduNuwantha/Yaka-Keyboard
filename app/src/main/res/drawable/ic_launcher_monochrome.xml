@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon monochrome layer matching the adaptive foreground safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="19.44"
+        android:translateY="19.44">
+
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M48,11 C53,16 57,23 58,28 C62,21 68,18 72,21 C76,24 75,31 73,36 C78,39 81,46 80,54 C79,66 70,75 59,80 C54,82 51,85 48,86 C45,85 42,82 37,80 C26,75 17,66 16,54 C15,46 18,39 23,36 C21,31 20,24 24,21 C28,18 34,21 38,28 C39,23 43,16 48,11 Z
+            M48,18 C45,22 43,26.5 42.5,30.5 L53.5,30.5 C53,26.5 51,22 48,18 Z
+            M23.5,53.5 Q33,46.5 42,53.5 Q33,60.5 23.5,53.5 Z
+            M54,53.5 Q63,46.5 72.5,53.5 Q63,60.5 54,53.5 Z
+            M22,47 C29,40.5 39,40 48,47 C57,40 67,40.5 74,47 C72.5,49 70.5,49.5 68.5,48.5 C61.5,44.2 54.8,44.8 50.8,51.2 L50.8,63.2 C50.8,64.8 49.6,66 48,66 C46.4,66 45.2,64.8 45.2,63.2 L45.2,51.2 C41.2,44.8 34.5,44.2 27.5,48.5 C25.5,49.5 23.5,49 22,47 Z
+            M33,67.8 Q48,73.8 63,67.8 C64.2,67.3 65,69.2 63.6,70.2 Q48,76.8 32.4,70.2 C31,69.2 31.8,67.3 33,67.8 Z
+            M48,75.5 L51,78.5 L48,81.5 L45,78.5 Z" />
+
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M33,53.5 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M63,53.5 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+
+    </group>
+
+</vector>

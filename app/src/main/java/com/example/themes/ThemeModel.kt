@@ -9,6 +9,7 @@ import kotlin.math.pow
 
 enum class ThemeCategory(val label: String) {
   FEATURED("Featured"),
+  HERITAGE("Heritage"),
   POPULAR("Popular"),
   MINIMALIST("Minimalist"),
   DARK("Dark"),

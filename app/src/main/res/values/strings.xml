@@ -80,7 +80,7 @@
 
     <!-- Accessibility Content Descriptions -->
     <string name="cd_app_logo">Yaka Keyboard emblem</string>
-    <string name="cd_hero_banner">Sculpted dark mechanical keycaps with warm amber and vermilion lighting</string>
+    <string name="cd_hero_banner">Carved-wood Yaka Keyboard emblem with lacquer vermilion and turmeric ochre accents</string>
     <string name="cd_back">Navigate back</string>
     <string name="cd_shift">Shift</string>
     <string name="cd_backspace">Backspace</string>

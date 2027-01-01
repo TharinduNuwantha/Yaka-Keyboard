@@ -56,9 +56,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.themes.BuiltInThemes
 import com.example.themes.KeyboardThemeConfig
 import com.example.themes.LiveBackgroundMode
@@ -69,11 +71,15 @@ import com.example.themes.ThemePreferencesState
 import com.example.themes.ui.KeyboardLivePreview
 import com.example.themes.ui.PreviewLayoutMode
 import com.example.themes.ui.ThemeThumbnailCard
+import com.example.ui.components.YakaOrnamentalDivider
+import com.example.ui.components.YakaSectionHeader
+import com.example.ui.theme.FrauncesDisplayFamily
 import com.example.ui.theme.YakaThemeTokens
 import kotlin.math.roundToInt
 
 private enum class GalleryTab(val label: String) {
   FEATURED("Featured"),
+  HERITAGE("Heritage"),
   ALL("All"),
   CATEGORIES("Categories"),
   RGB("RGB"),
@@ -231,6 +237,7 @@ private fun ThemeGalleryView(
     remember(galleryTab, selectedCategory, allThemes) {
       when (galleryTab) {
         GalleryTab.FEATURED -> allThemes.filter { ThemeCategory.FEATURED in it.categories || it.isDefault }
+        GalleryTab.HERITAGE -> allThemes.filter { ThemeCategory.HERITAGE in it.categories }
         GalleryTab.ALL -> allThemes
         GalleryTab.CATEGORIES -> allThemes.filter { selectedCategory in it.categories }
         GalleryTab.RGB -> allThemes.filter { it.rgbMode != RgbEffectMode.NONE }
@@ -262,18 +269,40 @@ private fun ThemeGalleryView(
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = "Theme Studio",
-              color = palette.textPrimary,
-              fontSize = 24.sp,
-              fontWeight = FontWeight.Bold,
-            )
-            Text(
-              text = "20 built-in presets • Custom photos • RGB & Live canvas",
-              color = palette.textSecondary,
-              fontSize = 12.sp,
-            )
+          Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Box(
+              modifier =
+                Modifier.size(40.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(palette.vermilionContainer)
+                  .border(1.dp, palette.vermilion.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                painter = painterResource(id = R.drawable.ic_yaka_themes),
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(21.dp),
+              )
+            }
+            Column {
+              Text(
+                text = "Theme Studio",
+                color = palette.textPrimary,
+                fontFamily = FrauncesDisplayFamily,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text = "${BuiltInThemes.all.size} presets • Heritage, RGB & Live canvas",
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+              )
+            }
           }
           IconButton(
             onClick = { showImportExport = true },
@@ -435,6 +464,13 @@ private fun ThemeGalleryView(
             }
           }
         }
+
+        YakaOrnamentalDivider()
+
+        YakaSectionHeader(
+          title = "Browse collection",
+          trailingText = "${filteredThemes.size} themes",
+        )
 
         // Gallery sub-tabs
         Row(

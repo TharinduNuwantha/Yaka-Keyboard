@@ -8,29 +8,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
+// Sculpted serif display face echoing carved craftsmanship for brand wordmarks & section titles
+val FrauncesDisplayFamily = FontFamily(Font(R.font.fraunces, FontWeight.Normal))
+
+// Clean modern geometric sans for UI controls, body copy, and technical specs
 val PlusJakartaSansFamily = FontFamily(Font(R.font.plus_jakarta_sans, FontWeight.Normal))
 val InterFamily = FontFamily(Font(R.font.inter, FontWeight.Normal))
 
-// System sans-serif fallback ensures full Noto Sans Sinhala HarfBuzz OpenType shaping
+// Licensed bundled Noto Sans Sinhala font for crisp Sinhala headings & branding lockups
+val NotoSinhalaFamily = FontFamily(Font(R.font.noto_sans_sinhala, FontWeight.Normal))
+
+// System sans-serif fallback preserves multi-weight Android HarfBuzz OpenType shaping on keys
 val SinhalaSafeFamily = FontFamily.SansSerif
 
 val YakaTypography =
   Typography(
     displaySmall =
       TextStyle(
-        fontFamily = PlusJakartaSansFamily,
+        fontFamily = FrauncesDisplayFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 30.sp,
         lineHeight = 36.sp,
-        letterSpacing = (-0.5).sp,
+        letterSpacing = (-0.4).sp,
       ),
     headlineMedium =
       TextStyle(
-        fontFamily = PlusJakartaSansFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = FrauncesDisplayFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.25).sp,
+        letterSpacing = (-0.2).sp,
       ),
     titleLarge =
       TextStyle(
@@ -41,7 +48,7 @@ val YakaTypography =
       ),
     titleMedium =
       TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 22.sp,

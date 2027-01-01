@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Carved rectangular keyboard tablet with ornamental spacebar ridge -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4.5,5.5 L19.5,5.5 C20.6,5.5 21.5,6.4 21.5,7.5 L21.5,16.5 C21.5,17.6 20.6,18.5 19.5,18.5 L4.5,18.5 C3.4,18.5 2.5,17.6 2.5,16.5 L2.5,7.5 C2.5,6.4 3.4,5.5 4.5,5.5 Z"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.8,9.4 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M10.2,9.4 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M13.8,9.4 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M17.2,9.4 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M8.5,12.5 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M12,12.5 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M15.5,12.5 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M8.5,15.6 L15.5,15.6"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>

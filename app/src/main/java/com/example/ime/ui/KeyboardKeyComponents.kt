@@ -63,8 +63,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +83,7 @@ import com.example.ime.KeyboardPanel
 import com.example.ime.KeyboardUiState
 import com.example.settings.KeyboardInputMode
 import com.example.tools.TextShortcut
+import com.example.ui.components.YakaBrandEmblem
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 import kotlinx.coroutines.coroutineScope
@@ -622,22 +625,32 @@ fun SuggestionStrip(
             }
           }
           state.showToolbar -> {
-            // Clean, horizontally scrollable expandable keyboard toolbar
+            // Clean, horizontally scrollable expandable keyboard toolbar with Yaka carved icons
             Row(
               modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-              ToolbarIconButton(
-                icon = Icons.Rounded.GridView,
+              Box(
+                modifier = Modifier.padding(start = 2.dp, end = 3.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                YakaBrandEmblem(
+                  size = 18.dp,
+                  monochrome = true,
+                  tint = palette.accent.copy(alpha = 0.78f),
+                )
+              }
+              ToolbarDrawableButton(
+                drawableRes = R.drawable.ic_yaka_tools,
                 contentDescription = "Open tools",
                 active = state.activePanel == KeyboardPanel.TOOLS_DRAWER,
                 onClick = { onOpenPanel(KeyboardPanel.TOOLS_DRAWER) },
                 testTag = "toolbar_tools",
               )
               if (state.showVoiceShortcut) {
-                ToolbarIconButton(
-                  icon = Icons.Rounded.Mic,
+                ToolbarDrawableButton(
+                  drawableRes = R.drawable.ic_yaka_voice,
                   contentDescription = "Voice typing",
                   active = state.activePanel == KeyboardPanel.VOICE,
                   onClick = { onOpenPanel(KeyboardPanel.VOICE) },
@@ -645,39 +658,39 @@ fun SuggestionStrip(
                 )
               }
               if (state.showEmojiShortcut) {
-                ToolbarIconButton(
-                  icon = Icons.Rounded.SentimentSatisfiedAlt,
+                ToolbarDrawableButton(
+                  drawableRes = R.drawable.ic_yaka_emoji,
                   contentDescription = stringResource(R.string.cd_emoji),
                   active = false,
                   onClick = onOpenEmoji,
                   testTag = "toolbar_emoji",
                 )
               }
-              ToolbarIconButton(
-                icon = Icons.Rounded.ContentPaste,
+              ToolbarDrawableButton(
+                drawableRes = R.drawable.ic_yaka_clipboard,
                 contentDescription = "Clipboard",
                 active = state.activePanel == KeyboardPanel.CLIPBOARD,
                 onClick = { onOpenPanel(KeyboardPanel.CLIPBOARD) },
                 testTag = "toolbar_clipboard",
               )
               if (state.showCalculatorShortcut) {
-                ToolbarIconButton(
-                  icon = Icons.Rounded.Calculate,
+                ToolbarDrawableButton(
+                  drawableRes = R.drawable.ic_yaka_calculator,
                   contentDescription = "Calculator",
                   active = state.activePanel == KeyboardPanel.CALCULATOR,
                   onClick = { onOpenPanel(KeyboardPanel.CALCULATOR) },
                   testTag = "toolbar_calculator",
                 )
               }
-              ToolbarIconButton(
-                icon = Icons.Rounded.ElectricBolt,
+              ToolbarDrawableButton(
+                drawableRes = R.drawable.ic_yaka_quick_text,
                 contentDescription = "Quick text shortcuts",
                 active = state.activePanel == KeyboardPanel.QUICK_TEXT,
                 onClick = { onOpenPanel(KeyboardPanel.QUICK_TEXT) },
                 testTag = "toolbar_quick_text",
               )
-              ToolbarIconButton(
-                icon = Icons.Rounded.TextFields,
+              ToolbarDrawableButton(
+                drawableRes = R.drawable.ic_yaka_stylish,
                 contentDescription = "Stylish text",
                 active = state.activePanel == KeyboardPanel.STYLISH_TEXT,
                 onClick = { onOpenPanel(KeyboardPanel.STYLISH_TEXT) },
@@ -690,8 +703,8 @@ fun SuggestionStrip(
                 onClick = { onOpenPanel(KeyboardPanel.APP_SEARCH) },
                 testTag = "toolbar_apps",
               )
-              ToolbarIconButton(
-                icon = Icons.Rounded.Settings,
+              ToolbarDrawableButton(
+                drawableRes = R.drawable.ic_yaka_settings,
                 contentDescription = "Keyboard settings",
                 active = false,
                 onClick = onOpenSettings,
@@ -701,8 +714,8 @@ fun SuggestionStrip(
           }
           else -> {
             // Toolbar hidden by user preference — keep minimal drawer trigger only
-            ToolbarIconButton(
-              icon = Icons.Rounded.GridView,
+            ToolbarDrawableButton(
+              drawableRes = R.drawable.ic_yaka_tools,
               contentDescription = "Open tools",
               active = state.activePanel == KeyboardPanel.TOOLS_DRAWER,
               onClick = { onOpenPanel(KeyboardPanel.TOOLS_DRAWER) },
@@ -770,6 +783,34 @@ private fun ToolbarIconButton(
 }
 
 @Composable
+private fun ToolbarDrawableButton(
+  @DrawableRes drawableRes: Int,
+  contentDescription: String,
+  active: Boolean,
+  onClick: () -> Unit,
+  testTag: String,
+) {
+  val palette = YakaThemeTokens.palette
+  Box(
+    modifier =
+      Modifier.minimumInteractiveComponentSize()
+        .size(36.dp)
+        .clip(RoundedCornerShape(9.dp))
+        .background(if (active) palette.accentContainer else Color.Transparent)
+        .testTag(testTag)
+        .clickable(onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      painter = painterResource(id = drawableRes),
+      contentDescription = contentDescription,
+      tint = if (active) palette.accent else palette.textSecondary,
+      modifier = Modifier.size(19.dp),
+    )
+  }
+}
+
+@Composable
 private fun ShortcutChipRow(items: List<String>, onSelect: (String) -> Unit) {
   val palette = YakaThemeTokens.palette
   Row(
@@ -825,14 +866,26 @@ fun InputModeCyclePill(inputMode: KeyboardInputMode, onClick: () -> Unit) {
         .padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
   ) {
-    Text(
-      text = inputMode.shortLabel,
-      color = if (isSinhala) palette.onAccent else palette.textPrimary,
-      fontSize = 12.sp,
-      lineHeight = 17.sp,
-      fontWeight = FontWeight.Bold,
-      fontFamily = SinhalaSafeFamily,
-      maxLines = 1,
-    )
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+      if (isSinhala) {
+        Box(
+          modifier =
+            Modifier.size(5.dp)
+              .background(palette.onAccent.copy(alpha = 0.85f), RoundedCornerShape(1.dp))
+        )
+      }
+      Text(
+        text = inputMode.shortLabel,
+        color = if (isSinhala) palette.onAccent else palette.textPrimary,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+        fontWeight = FontWeight.Bold,
+        fontFamily = SinhalaSafeFamily,
+        maxLines = 1,
+      )
+    }
   }
 }

@@ -51,13 +51,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.tools.CalculatorEngine
 import com.example.tools.ClipboardItem
 import com.example.tools.TextShortcut
+import com.example.ui.components.YakaOrnamentalDivider
+import com.example.ui.theme.FrauncesDisplayFamily
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 
@@ -113,17 +117,40 @@ fun ToolsScreen(
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-          text = "Keyboard Tools",
-          style = MaterialTheme.typography.headlineMedium,
-          color = palette.textPrimary,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier.size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(palette.vermilionContainer)
+                .border(1.dp, palette.vermilion.copy(alpha = 0.45f), RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              painter = painterResource(id = R.drawable.ic_yaka_tools),
+              contentDescription = null,
+              tint = palette.accent,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+          Text(
+            text = "Keyboard Tools",
+            style = MaterialTheme.typography.headlineMedium,
+            fontFamily = FrauncesDisplayFamily,
+            color = palette.textPrimary,
+          )
+        }
         Text(
           text = "Manage local shortcuts, stylish text, smart clipboard, calculator, and voice typing permissions.",
           style = MaterialTheme.typography.bodyMedium,
           color = palette.textSecondary,
         )
       }
+
+      YakaOrnamentalDivider()
 
       // 0. Stylish Text Studio shortcut card
       Card(
@@ -145,7 +172,12 @@ fun ToolsScreen(
               Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.accentContainer),
             contentAlignment = Alignment.Center,
           ) {
-            Text(text = "𝐀", color = palette.accent, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Icon(
+              painter = painterResource(id = R.drawable.ic_yaka_stylish),
+              contentDescription = null,
+              tint = palette.accent,
+              modifier = Modifier.size(21.dp),
+            )
           }
           Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -180,7 +212,7 @@ fun ToolsScreen(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                imageVector = Icons.Rounded.Mic,
+                painter = painterResource(id = R.drawable.ic_yaka_voice),
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(21.dp),
@@ -250,7 +282,7 @@ fun ToolsScreen(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                imageVector = Icons.Rounded.ElectricBolt,
+                painter = painterResource(id = R.drawable.ic_yaka_quick_text),
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(21.dp),
@@ -456,7 +488,7 @@ fun ToolsScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  imageVector = Icons.Rounded.ContentPaste,
+                  painter = painterResource(id = R.drawable.ic_yaka_clipboard),
                   contentDescription = null,
                   tint = palette.accent,
                   modifier = Modifier.size(21.dp),
@@ -589,7 +621,7 @@ fun ToolsScreen(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                imageVector = Icons.Rounded.Calculate,
+                painter = painterResource(id = R.drawable.ic_yaka_calculator),
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(21.dp),

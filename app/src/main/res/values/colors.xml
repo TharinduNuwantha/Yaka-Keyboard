@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="yaka_window_bg">#FFF5F2EC</color>
-    <color name="yaka_amber">#FFF59E0B</color>
-    <color name="yaka_vermilion">#FFEA580C</color>
+    <color name="yaka_window_bg">#FFF5EFE3</color>
+    <color name="yaka_amber">#FFE59B2C</color>
+    <color name="yaka_vermilion">#FFA83224</color>
 </resources>

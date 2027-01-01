@@ -65,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -80,6 +81,8 @@ import com.example.themes.LiveBackgroundMode
 import com.example.themes.RgbEffectMode
 import com.example.themes.ui.KeyboardLivePreview
 import com.example.themes.ui.PreviewLayoutMode
+import com.example.ui.components.YakaBrandEmblem
+import com.example.ui.theme.FrauncesDisplayFamily
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 import kotlinx.coroutines.delay
@@ -317,11 +320,32 @@ fun SettingsScreen(
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-          text = stringResource(R.string.settings_title),
-          style = MaterialTheme.typography.headlineMedium,
-          color = palette.textPrimary,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier.size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(palette.vermilionContainer)
+                .border(1.dp, palette.vermilion.copy(alpha = 0.45f), RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              painter = painterResource(id = R.drawable.ic_yaka_settings),
+              contentDescription = null,
+              tint = palette.accent,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+          Text(
+            text = stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontFamily = FrauncesDisplayFamily,
+            color = palette.textPrimary,
+          )
+        }
         Text(
           text = "Offline personalization — every setting takes effect right away.",
           style = MaterialTheme.typography.bodySmall,
@@ -912,7 +936,7 @@ fun SettingsScreen(
             contentAlignment = Alignment.Center,
           ) {
             Icon(
-              imageVector = Icons.Rounded.Shield,
+              painter = painterResource(id = R.drawable.ic_yaka_privacy),
               contentDescription = null,
               tint = palette.accent,
               modifier = Modifier.size(21.dp),
@@ -952,15 +976,13 @@ fun SettingsScreen(
         ) {
           Box(
             modifier =
-              Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(palette.surfaceElevated),
+              Modifier.size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(palette.surfaceElevated)
+                .border(0.75.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
           ) {
-            Icon(
-              imageVector = Icons.Rounded.Info,
-              contentDescription = null,
-              tint = palette.textSecondary,
-              modifier = Modifier.size(21.dp),
-            )
+            YakaBrandEmblem(size = 30.dp)
           }
           Column {
             Text(

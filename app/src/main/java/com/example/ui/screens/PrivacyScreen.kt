@@ -51,11 +51,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.YakaOrnamentalDivider
+import com.example.ui.theme.FrauncesDisplayFamily
 import com.example.ui.theme.YakaThemeTokens
 
 private enum class PrivacyClearTarget(val title: String, val message: String, val button: String) {
@@ -194,6 +197,7 @@ fun PrivacyScreen(
         Text(
           text = stringResource(R.string.privacy_title),
           style = MaterialTheme.typography.titleLarge,
+          fontFamily = FrauncesDisplayFamily,
           color = palette.textPrimary,
         )
       }
@@ -205,19 +209,41 @@ fun PrivacyScreen(
           Modifier.fillMaxWidth()
             .border(1.dp, palette.success.copy(alpha = 0.45f), RoundedCornerShape(20.dp)),
       ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          Text(
-            text = stringResource(R.string.privacy_headline),
-            style = MaterialTheme.typography.titleMedium,
-            color = palette.success,
-          )
-          Text(
-            text = stringResource(R.string.privacy_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textPrimary,
-          )
+        Row(
+          modifier = Modifier.padding(18.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          verticalAlignment = Alignment.Top,
+        ) {
+          Box(
+            modifier =
+              Modifier.size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(palette.success.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              painter = painterResource(id = R.drawable.ic_yaka_privacy),
+              contentDescription = null,
+              tint = palette.success,
+              modifier = Modifier.size(21.dp),
+            )
+          }
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+              text = stringResource(R.string.privacy_headline),
+              style = MaterialTheme.typography.titleMedium,
+              color = palette.success,
+            )
+            Text(
+              text = stringResource(R.string.privacy_body),
+              style = MaterialTheme.typography.bodyMedium,
+              color = palette.textPrimary,
+            )
+          }
         }
       }
+
+      YakaOrnamentalDivider()
 
       // Live Permissions Overview
       Card(

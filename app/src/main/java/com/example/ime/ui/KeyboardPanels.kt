@@ -55,12 +55,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ime.KeyboardPanel
 import com.example.ime.KeyboardUiState
 import com.example.settings.KeyboardInputMode
@@ -128,32 +131,32 @@ fun ToolsDrawerPanel(
 
     // Tool grid (all 7 real working utilities including Keyboard Settings)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      ToolGridTile(
-        icon = Icons.Rounded.Mic,
+      ToolGridDrawableTile(
+        drawableRes = R.drawable.ic_yaka_voice,
         label = "Voice",
         enabled = !state.isSecureField && state.showVoiceShortcut,
         onClick = { onOpenPanel(KeyboardPanel.VOICE) },
         modifier = Modifier.weight(1f),
         testTag = "tool_voice",
       )
-      ToolGridTile(
-        icon = Icons.Rounded.SentimentSatisfiedAlt,
+      ToolGridDrawableTile(
+        drawableRes = R.drawable.ic_yaka_emoji,
         label = "Emoji",
         enabled = true,
         onClick = onOpenEmoji,
         modifier = Modifier.weight(1f),
         testTag = "tool_emoji",
       )
-      ToolGridTile(
-        icon = Icons.Rounded.Calculate,
+      ToolGridDrawableTile(
+        drawableRes = R.drawable.ic_yaka_calculator,
         label = "Calculator",
         enabled = state.showCalculatorShortcut,
         onClick = { onOpenPanel(KeyboardPanel.CALCULATOR) },
         modifier = Modifier.weight(1f),
         testTag = "tool_calculator",
       )
-      ToolGridTile(
-        icon = Icons.Rounded.Settings,
+      ToolGridDrawableTile(
+        drawableRes = R.drawable.ic_yaka_settings,
         label = "Settings",
         enabled = true,
         onClick = onOpenSettings,
@@ -163,24 +166,24 @@ fun ToolsDrawerPanel(
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      ToolGridTile(
-        icon = Icons.Rounded.ElectricBolt,
+      ToolGridDrawableTile(
+        drawableRes = R.drawable.ic_yaka_quick_text,
         label = "Quick Text",
         enabled = !state.isSecureField,
         onClick = { onOpenPanel(KeyboardPanel.QUICK_TEXT) },
         modifier = Modifier.weight(1f),
         testTag = "tool_quick_text",
       )
-      ToolGridTile(
-        icon = Icons.Rounded.ContentPaste,
+      ToolGridDrawableTile(
+        drawableRes = R.drawable.ic_yaka_clipboard,
         label = "Clipboard",
         enabled = !state.isSecureField,
         onClick = { onOpenPanel(KeyboardPanel.CLIPBOARD) },
         modifier = Modifier.weight(1f),
         testTag = "tool_clipboard",
       )
-      ToolGridTile(
-        icon = Icons.Rounded.TextFields,
+      ToolGridDrawableTile(
+        drawableRes = R.drawable.ic_yaka_stylish,
         label = "Stylish Text",
         enabled = !state.isSecureField,
         onClick = { onOpenPanel(KeyboardPanel.STYLISH_TEXT) },
@@ -196,6 +199,45 @@ fun ToolsDrawerPanel(
         testTag = "tool_apps",
       )
     }
+  }
+}
+
+@Composable
+private fun ToolGridDrawableTile(
+  @DrawableRes drawableRes: Int,
+  label: String,
+  enabled: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  testTag: String,
+) {
+  val palette = YakaThemeTokens.palette
+  Column(
+    modifier =
+      modifier
+        .height(68.dp)
+        .clip(RoundedCornerShape(14.dp))
+        .background(if (enabled) palette.keyCapNormal else palette.keyCapFunction.copy(alpha = 0.5f))
+        .border(0.75.dp, palette.keyCapBorder, RoundedCornerShape(14.dp))
+        .testTag(testTag)
+        .clickable(enabled = enabled, onClick = onClick),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+  ) {
+    Icon(
+      painter = painterResource(id = drawableRes),
+      contentDescription = label,
+      tint = if (enabled) palette.accent else palette.textTertiary,
+      modifier = Modifier.size(22.dp),
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    Text(
+      text = label,
+      color = if (enabled) palette.textPrimary else palette.textTertiary,
+      fontSize = 11.sp,
+      fontWeight = FontWeight.Medium,
+      maxLines = 1,
+    )
   }
 }
 

@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,8 @@ import com.example.R
 import com.example.tools.StyledTextPreview
 import com.example.tools.StylishTextEngine
 import com.example.tools.StylishTextStyle
+import com.example.ui.components.YakaOrnamentalDivider
+import com.example.ui.theme.FrauncesDisplayFamily
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 
@@ -111,10 +114,26 @@ fun StylishTextScreen(
             tint = palette.textPrimary,
           )
         }
+        Box(
+          modifier =
+            Modifier.size(36.dp)
+              .clip(RoundedCornerShape(10.dp))
+              .background(palette.vermilionContainer)
+              .border(1.dp, palette.vermilion.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            painter = painterResource(id = R.drawable.ic_yaka_stylish),
+            contentDescription = null,
+            tint = palette.accent,
+            modifier = Modifier.size(19.dp),
+          )
+        }
         Column(modifier = Modifier.weight(1f)) {
           Text(
             text = "Stylish Text Studio",
             style = MaterialTheme.typography.titleLarge,
+            fontFamily = FrauncesDisplayFamily,
             color = palette.textPrimary,
           )
           Text(
@@ -124,6 +143,8 @@ fun StylishTextScreen(
           )
         }
       }
+
+      YakaOrnamentalDivider()
 
       // Honest Unicode disclosure
       Card(

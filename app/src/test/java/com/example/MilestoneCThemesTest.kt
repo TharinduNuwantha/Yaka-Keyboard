@@ -65,13 +65,33 @@ class MilestoneCThemesTest {
   }
 
   @Test
-  fun builtInThemesHaveTwentyUniquePresetsAndReadableContrast() {
+  fun builtInThemesHaveTwentyEightUniquePresetsAndReadableContrast() {
     val all = BuiltInThemes.all
-    assertEquals(20, all.size)
+    assertEquals(28, all.size)
     assertEquals(all.size, all.map { it.id }.toSet().size)
     assertEquals(all.size, all.map { it.name }.toSet().size)
     assertNotNull(BuiltInThemes.findById(KeyboardThemeConfig.DEFAULT_THEME_ID))
     assertEquals(1, all.count { it.isDefault })
+
+    val expectedHeritageIds =
+      listOf(
+        "yaka_heritage",
+        "raksha_vermilion",
+        "ambalangoda_wood",
+        "hela_ivory",
+        "laksha_gold",
+        "forest_ritual",
+        "royal_crimson",
+        "kolam_charcoal",
+      )
+    expectedHeritageIds.forEach { id ->
+      val theme = BuiltInThemes.findById(id)
+      assertNotNull("Expected heritage theme $id", theme)
+      assertTrue(
+        "Theme $id must carry HERITAGE category",
+        com.example.themes.ThemeCategory.HERITAGE in theme!!.categories,
+      )
+    }
 
     all.forEach { theme ->
       assertTrue("Theme ${theme.id} must have at least one category", theme.categories.isNotEmpty())
