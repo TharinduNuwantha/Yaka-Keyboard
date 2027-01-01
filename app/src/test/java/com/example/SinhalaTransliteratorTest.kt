@@ -58,6 +58,7 @@ class SinhalaTransliteratorTest {
     assertEquals("මම ගෙදර යනවා", SinhalaTransliterator.transliterateText("mama gedara yanawa"))
     assertEquals("කොහොමද ඔයාට", SinhalaTransliterator.transliterateText("kohomada oyata"))
     assertEquals("සුබ උදෑසනක්", SinhalaTransliterator.transliterateText("suba udasanak"))
+    assertEquals("සුබ දවසක්", SinhalaTransliterator.transliterateText("suba dawasak"))
     assertEquals("මගේ නම තරින්දු", SinhalaTransliterator.transliterateText("mage nama tharindu"))
   }
 

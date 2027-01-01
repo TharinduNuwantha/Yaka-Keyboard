@@ -65,7 +65,7 @@ fun PrivacyScreen(
       Triple(
         Icons.Rounded.CloudOff,
         "No Backend or Cloud Sync",
-        "Settings stay strictly on-device in Android DataStore with no remote servers or analytics.",
+        "Settings stay strictly on-device in Android DataStore with automatic cloud backup disabled and no remote servers or analytics.",
       ),
       Triple(
         Icons.Rounded.PhonelinkLock,
@@ -135,6 +135,14 @@ fun PrivacyScreen(
       commitments.forEach { (icon, title, detail) ->
         PrivacyPointCard(icon = icon, title = title, detail = detail)
       }
+
+      Text(
+        text =
+          "Note: This release is designed around offline, local processing and has not undergone independent third-party security certification.",
+        style = MaterialTheme.typography.bodySmall,
+        color = palette.textTertiary,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+      )
 
       Spacer(modifier = Modifier.height(12.dp))
     }

@@ -91,6 +91,7 @@ fun YakaAppRoot(
             onEnableKeyboard = onEnableKeyboard,
             onSelectDefaultKeyboard = onSelectDefaultKeyboard,
             onOpenTest = { onSelectTab(AppTab.TEST) },
+            onOpenSettings = { onSelectTab(AppTab.SETTINGS) },
             onSelectDefaultLanguage = onSelectDefaultLanguage,
             onSelectThemeMode = onSelectThemeMode,
             onToggleVibration = onToggleVibration,
@@ -138,6 +139,7 @@ fun YakaAppRoot(
           onEnableKeyboard = onEnableKeyboard,
           onSelectDefaultKeyboard = onSelectDefaultKeyboard,
           onOpenTest = { onSelectTab(AppTab.TEST) },
+          onOpenSettings = { onSelectTab(AppTab.SETTINGS) },
           onSelectDefaultLanguage = onSelectDefaultLanguage,
           onSelectThemeMode = onSelectThemeMode,
           onToggleVibration = onToggleVibration,
@@ -156,6 +158,7 @@ private fun AppTabContent(
   onEnableKeyboard: () -> Unit,
   onSelectDefaultKeyboard: () -> Unit,
   onOpenTest: () -> Unit,
+  onOpenSettings: () -> Unit,
   onSelectDefaultLanguage: (KeyboardLanguage) -> Unit,
   onSelectThemeMode: (ThemeMode) -> Unit,
   onToggleVibration: (Boolean) -> Unit,
@@ -173,6 +176,7 @@ private fun AppTabContent(
           onEnableKeyboard = onEnableKeyboard,
           onSelectDefault = onSelectDefaultKeyboard,
           onOpenTest = onOpenTest,
+          onOpenSettings = onOpenSettings,
           modifier = modifier,
         )
       AppTab.TEST ->

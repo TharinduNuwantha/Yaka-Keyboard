@@ -290,4 +290,15 @@ class KeyboardControllerTest {
     assertEquals("", controller.state.value.composingRaw)
     assertEquals("මම ", target.committed.toString())
   }
+
+  @Test
+  fun longComposingBufferAutoCommitsSafely() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    controller.onStartInput(editorInfo(InputType.TYPE_CLASS_TEXT))
+
+    repeat(70) { controller.onCharacterKey("a") }
+    assertTrue(controller.state.value.composingRaw.length < 64)
+    assertTrue(target.committed.isNotEmpty())
+  }
 }

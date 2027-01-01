@@ -172,7 +172,11 @@ class KeyboardController(
         current.isTransliterationActive &&
         isAsciiLetter(rawChar)
     ) {
-      val nextRaw = current.composingRaw + rawChar
+      if (current.composingRaw.length >= MAX_COMPOSING_LENGTH) {
+        commitActiveComposing()
+      }
+      val baseRaw = _state.value.composingRaw
+      val nextRaw = baseRaw + rawChar
       val candidates = SinhalaTransliterator.getCandidates(nextRaw)
       val preview = candidates.firstOrNull() ?: nextRaw
       _state.update {
@@ -413,6 +417,8 @@ class KeyboardController(
   }
 
   companion object {
+    private const val MAX_COMPOSING_LENGTH = 64
+
     fun detectFieldMode(inputType: Int): InputFieldMode {
       val cls = inputType and InputType.TYPE_MASK_CLASS
       val variation = inputType and InputType.TYPE_MASK_VARIATION

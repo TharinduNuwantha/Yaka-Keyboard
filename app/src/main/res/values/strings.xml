@@ -19,17 +19,20 @@
     <string name="setup_status_not_enabled">Setup needed</string>
     <string name="setup_status_enabled">Step 1 done</string>
     <string name="setup_status_active">Ready to type</string>
-    <string name="setup_progress_label">Quick setup</string>
-    <string name="setup_intro_note">Follow 2 simple steps to start typing Sinhala &amp; English in WhatsApp, SMS, and every app.</string>
-    <string name="step_enable_title">Turn on Yaka Keyboard</string>
-    <string name="step_enable_desc">Open Android keyboard settings and switch on Yaka Keyboard.</string>
+    <string name="setup_progress_label">Setup progress</string>
+    <string name="setup_intro_note">Follow 3 quick steps to enable Yaka Keyboard and type Sinhala &amp; English in every app.</string>
+    <string name="step_enable_title">Enable Yaka Keyboard</string>
+    <string name="step_enable_desc">Open Android keyboard settings and turn on Yaka Keyboard.</string>
     <string name="step_enable_cta">Enable Keyboard</string>
     <string name="step_enable_done">Enabled</string>
-    <string name="step_select_title">Set as Default Keyboard</string>
-    <string name="step_select_desc">Pick Yaka Keyboard from the keyboard list to use it everywhere.</string>
+    <string name="step_select_title">Select as Default</string>
+    <string name="step_select_desc">Choose Yaka Keyboard as your default keyboard everywhere.</string>
     <string name="step_select_cta">Select Default Keyboard</string>
     <string name="step_select_done">Active Default</string>
-    <string name="setup_test_cta">Test Yaka Keyboard</string>
+    <string name="step_test_title">Test Sinhala &amp; English</string>
+    <string name="step_test_desc">Try Singlish conversion, English typing, and smart field layouts.</string>
+    <string name="setup_test_cta">Open Typing Test</string>
+    <string name="setup_settings_cta">Settings</string>
     <string name="offline_badge">100% Offline • Zero Logging</string>
 
     <!-- Test Screen -->

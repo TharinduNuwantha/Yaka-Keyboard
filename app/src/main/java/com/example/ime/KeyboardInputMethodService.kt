@@ -56,11 +56,27 @@ class KeyboardInputMethodService :
 
   private lateinit var settingsRepository: KeyboardSettingsRepository
   private lateinit var controller: KeyboardController
+  private var cachedVibrator: Vibrator? = null
+  private var cachedHasVibrator: Boolean = false
+  private var cachedVibrationEffect: VibrationEffect? = null
 
   override fun onCreate() {
     super.onCreate()
     savedStateRegistryController.performRestore(null)
     moveLifecycleTo(Lifecycle.State.CREATED)
+
+    cachedVibrator =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (getSystemService(VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+      } else {
+        @Suppress("DEPRECATION")
+        getSystemService(VIBRATOR_SERVICE) as? Vibrator
+      }
+    cachedHasVibrator = cachedVibrator?.hasVibrator() == true
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      cachedVibrationEffect =
+        VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE)
+    }
 
     settingsRepository = KeyboardSettingsRepository(applicationContext)
     controller =
@@ -235,19 +251,11 @@ class KeyboardInputMethodService :
   }
 
   private fun performKeyHaptic() {
-    if (!controller.state.value.hapticFeedbackEnabled) return
-    val vibrator =
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val manager = getSystemService(VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-        manager?.defaultVibrator
-      } else {
-        @Suppress("DEPRECATION")
-        getSystemService(VIBRATOR_SERVICE) as? Vibrator
-      } ?: return
-
-    if (!vibrator.hasVibrator()) return
+    if (!controller.state.value.hapticFeedbackEnabled || !cachedHasVibrator) return
+    val vibrator = cachedVibrator ?: return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      vibrator.vibrate(VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE))
+      val effect = cachedVibrationEffect ?: return
+      vibrator.vibrate(effect)
     } else {
       @Suppress("DEPRECATION")
       vibrator.vibrate(12L)

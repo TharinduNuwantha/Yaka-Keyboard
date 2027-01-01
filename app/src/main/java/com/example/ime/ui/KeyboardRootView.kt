@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
 import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -69,10 +70,19 @@ fun KeyboardRootView(
 ) {
   val palette = YakaThemeTokens.palette
 
-  Box(
+  BoxWithConstraints(
     modifier = modifier.fillMaxWidth().background(palette.keySurfaceBg).navigationBarsPadding(),
     contentAlignment = Alignment.BottomCenter,
   ) {
+    val keyHeight: Dp =
+      when {
+        maxWidth < 340.dp -> 46.dp
+        maxWidth >= 600.dp -> 52.dp
+        else -> 50.dp
+      }
+    val rowGap: Dp = if (maxWidth < 340.dp) 6.dp else 8.dp
+    val keyGap: Dp = if (maxWidth < 340.dp) 4.dp else 5.dp
+
     Column(modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp)) {
       if (state.isNumericPad) {
         if (state.isSecureField) {
@@ -83,6 +93,8 @@ fun KeyboardRootView(
             onShortcut = onShortcut,
             onHideKeyboard = onHideKeyboard,
           )
+        } else {
+          Box(modifier = Modifier.fillMaxWidth().height(0.75.dp).background(palette.keyDivider))
         }
         NumericPadLayout(
           isPhone = state.fieldMode == InputFieldMode.PHONE,
@@ -105,6 +117,9 @@ fun KeyboardRootView(
           KeyboardLayout.LETTERS ->
             LettersLayout(
               state = state,
+              keyHeight = keyHeight,
+              rowGap = rowGap,
+              keyGap = keyGap,
               onCharacter = onCharacter,
               onPunctuation = onPunctuation,
               onSpace = onSpace,
@@ -119,6 +134,9 @@ fun KeyboardRootView(
           KeyboardLayout.SYMBOLS_1 ->
             SymbolsLayout(
               state = state,
+              keyHeight = keyHeight,
+              rowGap = rowGap,
+              keyGap = keyGap,
               row1 = KeyboardData.symbols1Row1,
               row2 = KeyboardData.symbols1Row2,
               row3 = KeyboardData.symbols1Row3,
@@ -135,6 +153,9 @@ fun KeyboardRootView(
           KeyboardLayout.SYMBOLS_2 ->
             SymbolsLayout(
               state = state,
+              keyHeight = keyHeight,
+              rowGap = rowGap,
+              keyGap = keyGap,
               row1 = KeyboardData.symbols2Row1,
               row2 = KeyboardData.symbols2Row2,
               row3 = KeyboardData.symbols2Row3,
@@ -165,6 +186,9 @@ fun KeyboardRootView(
 @Composable
 private fun LettersLayout(
   state: KeyboardUiState,
+  keyHeight: Dp,
+  rowGap: Dp,
+  keyGap: Dp,
   onCharacter: (String) -> Unit,
   onPunctuation: (String) -> Unit,
   onSpace: () -> Unit,
@@ -179,11 +203,11 @@ private fun LettersLayout(
   val palette = YakaThemeTokens.palette
 
   Column(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 8.dp),
-    verticalArrangement = Arrangement.spacedBy(7.dp),
+    modifier = Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 8.dp, bottom = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(rowGap),
   ) {
     // Row 1
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       KeyboardData.letterRow1.forEachIndexed { idx, letter ->
         val display = if (state.isUppercase) letter.uppercase() else letter
         KeyCap(
@@ -191,6 +215,7 @@ private fun LettersLayout(
           subtitle = ((idx + 1) % 10).toString(),
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
+          height = keyHeight,
           testTag = "key_$letter",
         )
       }
@@ -199,7 +224,7 @@ private fun LettersLayout(
     // Row 2
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      horizontalArrangement = Arrangement.spacedBy(keyGap),
     ) {
       KeyboardData.letterRow2.forEach { letter ->
         val display = if (state.isUppercase) letter.uppercase() else letter
@@ -207,13 +232,14 @@ private fun LettersLayout(
           label = display,
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
+          height = keyHeight,
           testTag = "key_$letter",
         )
       }
     }
 
     // Row 3: Shift + Z..M + Repeatable Backspace
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       val shiftBg =
         when (state.shiftState) {
           ShiftState.OFF -> palette.keyCapFunction
@@ -226,6 +252,12 @@ private fun LettersLayout(
           ShiftState.SHIFTED -> palette.accent
           ShiftState.CAPS_LOCK -> palette.onAccent
         }
+      val shiftLip =
+        when (state.shiftState) {
+          ShiftState.OFF -> palette.keyCapLipFunction
+          ShiftState.SHIFTED -> palette.keyCapLipAccent.copy(alpha = 0.55f)
+          ShiftState.CAPS_LOCK -> palette.keyCapLipAccent
+        }
       IconKeyCap(
         icon =
           if (state.shiftState == ShiftState.CAPS_LOCK) Icons.Rounded.Upload
@@ -235,9 +267,13 @@ private fun LettersLayout(
         onLongClick = onShiftLongPress,
         modifier = Modifier.weight(1.45f),
         backgroundColor = shiftBg,
+        lipColor = shiftLip,
         iconTint = shiftTint,
         borderColor = if (state.shiftState != ShiftState.OFF) palette.accent else palette.keyCapBorder,
+        height = keyHeight,
         iconSize = 23.dp,
+        showActiveDot = state.shiftState == ShiftState.CAPS_LOCK,
+        activeDotColor = palette.onAccent,
         testTag = "key_shift",
       )
 
@@ -247,6 +283,7 @@ private fun LettersLayout(
           label = display,
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
+          height = keyHeight,
           testTag = "key_$letter",
         )
       }
@@ -256,6 +293,7 @@ private fun LettersLayout(
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
         modifier = Modifier.weight(1.45f),
+        height = keyHeight,
         testTag = "key_backspace",
       )
     }
@@ -263,14 +301,16 @@ private fun LettersLayout(
     // Row 4: ?123, Comma/@, Globe (if another IME enabled), Emoji, Spacebar, Period, Enter
     Row(
       modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      horizontalArrangement = Arrangement.spacedBy(keyGap),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       KeyCap(
         label = "?123",
         onClick = onOpenSymbols,
-        modifier = Modifier.weight(1.35f),
+        modifier = Modifier.weight(1.38f),
         backgroundColor = palette.keyCapFunction,
+        lipColor = palette.keyCapLipFunction,
+        height = keyHeight,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         testTag = "key_symbols",
@@ -283,6 +323,8 @@ private fun LettersLayout(
         },
         modifier = Modifier.weight(0.95f),
         backgroundColor = palette.keyCapFunction,
+        lipColor = palette.keyCapLipFunction,
+        height = keyHeight,
         fontSize = 18.sp,
       )
 
@@ -292,6 +334,7 @@ private fun LettersLayout(
           contentDescription = stringResource(R.string.cd_next_keyboard),
           onClick = onSwitchIme,
           modifier = Modifier.weight(0.95f),
+          height = keyHeight,
           iconSize = 19.dp,
         )
       }
@@ -301,22 +344,27 @@ private fun LettersLayout(
         contentDescription = stringResource(R.string.cd_emoji),
         onClick = onOpenEmoji,
         modifier = Modifier.weight(0.95f),
+        height = keyHeight,
         iconSize = 20.dp,
         testTag = "key_emoji",
       )
 
       KeyCap(
-        label =
-          if (state.isTransliterationActive) "සිංහල" else "English",
+        label = if (state.isTransliterationActive) "සිංහල" else "English",
         onClick = onSpace,
         modifier = Modifier.weight(if (state.hasNextInputMethod) 3.1f else 4.05f),
         backgroundColor = palette.keySpacebarBg,
-        textColor = if (state.isTransliterationActive) palette.onAccentContainer else palette.textSecondary,
+        textColor = if (state.isTransliterationActive) palette.textPrimary else palette.textSecondary,
         borderColor =
-          if (state.isTransliterationActive) palette.accent.copy(alpha = 0.55f)
+          if (state.isTransliterationActive) palette.accent.copy(alpha = 0.45f)
           else palette.keyCapBorder,
+        height = keyHeight,
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
+        showHomingBar = true,
+        homingBarColor =
+          if (state.isTransliterationActive) palette.accent
+          else palette.textTertiary.copy(alpha = 0.45f),
         testTag = "key_space",
         accessibilityLabel = "Space",
       )
@@ -326,6 +374,8 @@ private fun LettersLayout(
         onClick = { onPunctuation(".") },
         modifier = Modifier.weight(0.95f),
         backgroundColor = palette.keyCapFunction,
+        lipColor = palette.keyCapLipFunction,
+        height = keyHeight,
         fontSize = 20.sp,
         testTag = "key_period",
       )
@@ -333,7 +383,8 @@ private fun LettersLayout(
       EnterKeyCap(
         enterAction = state.enterAction,
         onClick = onEnter,
-        modifier = Modifier.weight(1.4f),
+        height = keyHeight,
+        modifier = Modifier.weight(1.42f),
       )
     }
   }
@@ -342,6 +393,9 @@ private fun LettersLayout(
 @Composable
 private fun SymbolsLayout(
   state: KeyboardUiState,
+  keyHeight: Dp,
+  rowGap: Dp,
+  keyGap: Dp,
   row1: List<String>,
   row2: List<String>,
   row3: List<String>,
@@ -358,49 +412,72 @@ private fun SymbolsLayout(
   val palette = YakaThemeTokens.palette
 
   Column(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 8.dp),
-    verticalArrangement = Arrangement.spacedBy(7.dp),
+    modifier = Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 8.dp, bottom = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(rowGap),
   ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       row1.forEach { sym ->
-        KeyCap(label = sym, onClick = { onCharacter(sym) }, modifier = Modifier.weight(1f), fontSize = 18.sp)
+        KeyCap(
+          label = sym,
+          onClick = { onCharacter(sym) },
+          modifier = Modifier.weight(1f),
+          height = keyHeight,
+          fontSize = 18.sp,
+        )
       }
     }
 
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       row2.forEach { sym ->
-        KeyCap(label = sym, onClick = { onCharacter(sym) }, modifier = Modifier.weight(1f), fontSize = 18.sp)
+        KeyCap(
+          label = sym,
+          onClick = { onCharacter(sym) },
+          modifier = Modifier.weight(1f),
+          height = keyHeight,
+          fontSize = 18.sp,
+        )
       }
     }
 
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       KeyCap(
         label = altToggleLabel,
         onClick = onAltToggle,
         modifier = Modifier.weight(1.45f),
         backgroundColor = palette.keyCapFunction,
+        lipColor = palette.keyCapLipFunction,
+        height = keyHeight,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
       )
       row3.forEach { sym ->
-        KeyCap(label = sym, onClick = { onCharacter(sym) }, modifier = Modifier.weight(1f), fontSize = 18.sp)
+        KeyCap(
+          label = sym,
+          onClick = { onCharacter(sym) },
+          modifier = Modifier.weight(1f),
+          height = keyHeight,
+          fontSize = 18.sp,
+        )
       }
       RepeatableIconKeyCap(
         icon = Icons.AutoMirrored.Rounded.Backspace,
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
+        height = keyHeight,
         modifier = Modifier.weight(1.45f),
       )
     }
 
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       KeyCap(
         label = if (state.language == KeyboardLanguage.SINHALA) "සිං" else "ABC",
         onClick = onOpenLetters,
         modifier = Modifier.weight(1.45f),
         backgroundColor = palette.accentContainer,
+        lipColor = palette.keyCapLipAccent.copy(alpha = 0.55f),
         textColor = palette.onAccentContainer,
         borderColor = palette.accent.copy(alpha = 0.6f),
+        height = keyHeight,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
       )
@@ -409,6 +486,8 @@ private fun SymbolsLayout(
         onClick = { onPunctuation(",") },
         modifier = Modifier.weight(1f),
         backgroundColor = palette.keyCapFunction,
+        lipColor = palette.keyCapLipFunction,
+        height = keyHeight,
         fontSize = 18.sp,
       )
       if (state.hasNextInputMethod) {
@@ -417,6 +496,7 @@ private fun SymbolsLayout(
           contentDescription = stringResource(R.string.cd_next_keyboard),
           onClick = onSwitchIme,
           modifier = Modifier.weight(1f),
+          height = keyHeight,
           iconSize = 19.dp,
         )
       }
@@ -426,16 +506,25 @@ private fun SymbolsLayout(
         onClick = onSpace,
         modifier = Modifier.weight(if (state.hasNextInputMethod) 3.4f else 4.4f),
         backgroundColor = palette.keySpacebarBg,
+        lipColor = palette.keyCapLip,
         iconTint = palette.textSecondary,
+        height = keyHeight,
       )
       KeyCap(
         label = ".",
         onClick = { onPunctuation(".") },
         modifier = Modifier.weight(1f),
         backgroundColor = palette.keyCapFunction,
+        lipColor = palette.keyCapLipFunction,
+        height = keyHeight,
         fontSize = 20.sp,
       )
-      EnterKeyCap(enterAction = state.enterAction, onClick = onEnter, modifier = Modifier.weight(1.45f))
+      EnterKeyCap(
+        enterAction = state.enterAction,
+        onClick = onEnter,
+        height = keyHeight,
+        modifier = Modifier.weight(1.45f),
+      )
     }
   }
 }
@@ -467,6 +556,7 @@ private fun NumericPadLayout(
           onClick = { onCharacter(if (isPhone) "+" else "-") },
           modifier = Modifier.weight(0.8f),
           backgroundColor = palette.keyCapFunction,
+          lipColor = palette.keyCapLipFunction,
           height = 52.dp,
         )
       }
@@ -483,6 +573,7 @@ private fun NumericPadLayout(
           onClick = { onCharacter(if (isPhone) "*" else ",") },
           modifier = Modifier.weight(0.8f),
           backgroundColor = palette.keyCapFunction,
+          lipColor = palette.keyCapLipFunction,
           height = 52.dp,
         )
       }
@@ -508,6 +599,7 @@ private fun NumericPadLayout(
           onClick = { onCharacter(if (isPhone) "#" else ".") },
           modifier = Modifier.weight(1f),
           backgroundColor = palette.keyCapFunction,
+          lipColor = palette.keyCapLipFunction,
           height = 52.dp,
         )
       }
@@ -520,6 +612,7 @@ private fun NumericPadLayout(
           onClick = { onCharacter(" ") },
           modifier = Modifier.weight(1f),
           backgroundColor = palette.keyCapFunction,
+          lipColor = palette.keyCapLipFunction,
           height = 52.dp,
         )
       }
@@ -541,7 +634,7 @@ private fun EmojiPickerLayout(
     KeyboardData.emojiCategories.first()
   }
 
-  Column(modifier = Modifier.fillMaxWidth().height(228.dp).padding(horizontal = 6.dp, vertical = 4.dp)) {
+  Column(modifier = Modifier.fillMaxWidth().height(234.dp).padding(horizontal = 6.dp, vertical = 6.dp)) {
     Row(
       modifier = Modifier.fillMaxWidth().height(42.dp),
       horizontalArrangement = Arrangement.SpaceEvenly,
@@ -596,24 +689,18 @@ private fun EmojiPickerLayout(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Box(
-        modifier =
-          Modifier.height(44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(palette.accentContainer)
-            .border(0.75.dp, palette.accent.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-            .clickable(onClick = onBackToLetters)
-            .padding(horizontal = 20.dp),
-        contentAlignment = Alignment.Center,
-      ) {
-        Text(
-          text = if (state.language == KeyboardLanguage.SINHALA) "සිං" else "ABC",
-          color = palette.onAccentContainer,
-          fontSize = 14.sp,
-          fontWeight = FontWeight.Bold,
-          fontFamily = SinhalaSafeFamily,
-        )
-      }
+      KeyCap(
+        label = if (state.language == KeyboardLanguage.SINHALA) "සිං" else "ABC",
+        onClick = onBackToLetters,
+        backgroundColor = palette.accentContainer,
+        lipColor = palette.keyCapLipAccent.copy(alpha = 0.55f),
+        textColor = palette.onAccentContainer,
+        borderColor = palette.accent.copy(alpha = 0.6f),
+        height = 44.dp,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.size(width = 68.dp, height = 44.dp),
+      )
 
       Text(text = category.label, color = palette.textSecondary, fontSize = 12.sp)
 

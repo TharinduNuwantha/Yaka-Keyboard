@@ -48,11 +48,16 @@ object ImeStatusHelper {
       Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
-    context.startActivity(intent)
+    runCatching { context.startActivity(intent) }
+      .onFailure {
+        val fallback =
+          Intent(Settings.ACTION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        runCatching { context.startActivity(fallback) }
+      }
   }
 
   fun showKeyboardPicker(context: Context) {
     val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-    imm?.showInputMethodPicker()
+    runCatching { imm?.showInputMethodPicker() }
   }
 }

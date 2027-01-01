@@ -189,6 +189,7 @@ fun TestScreen(
                 text = sinhala,
                 color = palette.onAccentContainer,
                 fontSize = 14.sp,
+                lineHeight = 21.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = SinhalaSafeFamily,
               )
@@ -202,7 +203,7 @@ fun TestScreen(
         onValueChange = { normalText = it },
         label = { Text(stringResource(R.string.test_field_text_label)) },
         placeholder = { Text(stringResource(R.string.test_field_text_hint), color = palette.textTertiary) },
-        textStyle = TextStyle(fontFamily = SinhalaSafeFamily, fontSize = 17.sp),
+        textStyle = TextStyle(fontFamily = SinhalaSafeFamily, fontSize = 17.sp, lineHeight = 25.sp),
         keyboardOptions =
           KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default),
         minLines = 3,

@@ -47,4 +47,25 @@ class ExampleRobolectricTest {
     val permissions = pkgInfo.requestedPermissions?.toList().orEmpty()
     assertFalse("Keyboard must remain 100% offline", permissions.contains(Manifest.permission.INTERNET))
   }
+
+  @Test
+  fun releaseIdentityAndBackupSettingsAreHardened() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val pkgInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+    assertEquals("1.0.0", pkgInfo.versionName)
+    assertEquals(1L, pkgInfo.longVersionCode)
+    val allowBackup = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP) != 0
+    assertFalse("Automatic cloud backup must be disabled for privacy", allowBackup)
+  }
+
+  @Test
+  fun emojiPickerContainsNoDuplicateEntriesWithinCategories() {
+    com.example.ime.ui.KeyboardData.emojiCategories.forEach { category ->
+      assertEquals(
+        "Duplicate emoji found in ${category.label}",
+        category.emojis.size,
+        category.emojis.toSet().size,
+      )
+    }
+  }
 }

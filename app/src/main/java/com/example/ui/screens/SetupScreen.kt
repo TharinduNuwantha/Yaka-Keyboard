@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -68,6 +69,7 @@ fun SetupScreen(
   onEnableKeyboard: () -> Unit,
   onSelectDefault: () -> Unit,
   onOpenTest: () -> Unit,
+  onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val palette = YakaThemeTokens.palette
@@ -84,13 +86,13 @@ fun SetupScreen(
           .widthIn(max = 600.dp)
           .verticalScroll(scrollState)
           .padding(horizontal = 20.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-      // Hero Banner Card (always rich dark photographic art with warm amber scrim)
+      // Minimalist Hero Identity Card
       Box(
         modifier =
           Modifier.fillMaxWidth()
-            .aspectRatio(16f / 9.4f)
+            .aspectRatio(16f / 8.8f)
             .clip(RoundedCornerShape(24.dp))
             .border(1.dp, palette.outlineSubtle, RoundedCornerShape(24.dp))
       ) {
@@ -109,8 +111,8 @@ fun SetupScreen(
                 Brush.verticalGradient(
                   colors =
                     listOf(
-                      Color(0xFF121114).copy(alpha = 0.22f),
-                      Color(0xFF121114).copy(alpha = 0.58f),
+                      Color(0xFF121114).copy(alpha = 0.25f),
+                      Color(0xFF121114).copy(alpha = 0.62f),
                       Color(0xFF121114).copy(alpha = 0.94f),
                     )
                 )
@@ -125,7 +127,7 @@ fun SetupScreen(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             modifier =
               Modifier.clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF121114).copy(alpha = 0.78f))
+                .background(Color(0xFF121114).copy(alpha = 0.8f))
                 .border(0.75.dp, Color(0xFFF59E0B).copy(alpha = 0.55f), RoundedCornerShape(20.dp))
                 .padding(horizontal = 12.dp, vertical = 6.dp),
           ) {
@@ -167,6 +169,7 @@ fun SetupScreen(
               Text(
                 text = "${stringResource(R.string.app_name_sinhala)} • ${stringResource(R.string.app_short_desc)}",
                 style = MaterialTheme.typography.bodyMedium,
+                lineHeight = 22.sp,
                 color = Color(0xFFFDE68A),
                 fontFamily = SinhalaSafeFamily,
               )
@@ -177,11 +180,12 @@ fun SetupScreen(
 
       Text(
         text = stringResource(R.string.setup_intro_note),
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.bodyMedium,
         color = palette.textSecondary,
+        lineHeight = 21.sp,
       )
 
-      // Setup progress card
+      // Live System Activation Progress Card
       val animatedProgress by animateFloatAsState(
         targetValue = status.completedSteps / 2f,
         label = "setup_progress",
@@ -241,7 +245,7 @@ fun SetupScreen(
         }
       }
 
-      // Step 1: Enable Keyboard
+      // Step 1: Enable Yaka Keyboard
       SetupStepCard(
         stepNumber = 1,
         icon = Icons.Rounded.Settings,
@@ -251,11 +255,12 @@ fun SetupScreen(
         doneLabel = stringResource(R.string.step_enable_done),
         isCompleted = status.isEnabled,
         isPrimaryAction = !status.isEnabled,
+        trailingArrow = false,
         testTag = "enable_keyboard_button",
         onClick = onEnableKeyboard,
       )
 
-      // Step 2: Select Default Keyboard
+      // Step 2: Select Yaka Keyboard as the default
       SetupStepCard(
         stepNumber = 2,
         icon = Icons.Rounded.SwapHoriz,
@@ -265,31 +270,50 @@ fun SetupScreen(
         doneLabel = stringResource(R.string.step_select_done),
         isCompleted = status.isSelectedDefault,
         isPrimaryAction = status.isEnabled && !status.isSelectedDefault,
+        trailingArrow = false,
         testTag = "select_keyboard_button",
         onClick = onSelectDefault,
       )
 
-      // Test Keyboard CTA
-      Button(
+      // Step 3: Test Sinhala and English typing (honest action step — not marked done falsely)
+      SetupStepCard(
+        stepNumber = 3,
+        icon = Icons.Rounded.Keyboard,
+        title = stringResource(R.string.step_test_title),
+        description = stringResource(R.string.step_test_desc),
+        ctaLabel = stringResource(R.string.setup_test_cta),
+        doneLabel = stringResource(R.string.setup_test_cta),
+        isCompleted = false,
+        isPrimaryAction = status.isReady,
+        trailingArrow = true,
+        testTag = "open_test_screen_button",
         onClick = onOpenTest,
-        colors =
-          ButtonDefaults.buttonColors(
-            containerColor = if (status.isReady) palette.accent else palette.surfaceElevated,
-            contentColor = if (status.isReady) palette.onAccent else palette.textPrimary,
-          ),
-        shape = RoundedCornerShape(16.dp),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        modifier = Modifier.fillMaxWidth().testTag("open_test_screen_button"),
+      )
+
+      // Quick shortcuts: Settings & Singlish examples
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        Icon(imageVector = Icons.Rounded.Keyboard, contentDescription = null, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(text = stringResource(R.string.setup_test_cta), style = MaterialTheme.typography.labelLarge)
-        Spacer(modifier = Modifier.weight(1f))
-        Icon(
-          imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-          contentDescription = null,
-          modifier = Modifier.size(18.dp),
-        )
+        OutlinedButton(
+          onClick = onOpenSettings,
+          shape = RoundedCornerShape(14.dp),
+          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+          modifier = Modifier.weight(1f).testTag("setup_settings_shortcut"),
+        ) {
+          Icon(
+            imageVector = Icons.Rounded.Tune,
+            contentDescription = null,
+            tint = palette.accent,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(
+            text = stringResource(R.string.setup_settings_cta),
+            color = palette.textPrimary,
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
       }
 
       // Singlish Preview Showcase
@@ -317,6 +341,7 @@ private fun SetupStepCard(
   doneLabel: String,
   isCompleted: Boolean,
   isPrimaryAction: Boolean,
+  trailingArrow: Boolean,
   testTag: String,
   onClick: () -> Unit,
 ) {
@@ -379,6 +404,7 @@ private fun SetupStepCard(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
             color = palette.textSecondary,
+            lineHeight = 20.sp,
           )
         }
       }
@@ -407,18 +433,26 @@ private fun SetupStepCard(
               contentColor = palette.onAccent,
             ),
           shape = RoundedCornerShape(12.dp),
-          contentPadding = PaddingValues(vertical = 13.dp),
+          contentPadding = PaddingValues(vertical = 13.dp, horizontal = 18.dp),
           modifier = Modifier.fillMaxWidth().testTag(testTag),
         ) {
           Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.width(8.dp))
           Text(text = ctaLabel, style = MaterialTheme.typography.labelLarge)
+          if (trailingArrow) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+              imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+          }
         }
       } else {
         OutlinedButton(
           onClick = onClick,
           shape = RoundedCornerShape(12.dp),
-          contentPadding = PaddingValues(vertical = 13.dp),
+          contentPadding = PaddingValues(vertical = 13.dp, horizontal = 18.dp),
           modifier = Modifier.fillMaxWidth().testTag(testTag),
         ) {
           Icon(
@@ -429,6 +463,15 @@ private fun SetupStepCard(
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text(text = ctaLabel, color = palette.textPrimary)
+          if (trailingArrow) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+              imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+              contentDescription = null,
+              tint = palette.textPrimary,
+              modifier = Modifier.size(18.dp),
+            )
+          }
         }
       }
     }
@@ -455,7 +498,7 @@ private fun SinglishShowcaseCard(onTryNow: () -> Unit) {
   ) {
     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Text(
-        text = "Fast offline Singlish typing",
+        text = "Offline Singlish preview",
         style = MaterialTheme.typography.titleMedium,
         color = palette.textPrimary,
       )
@@ -480,6 +523,7 @@ private fun SinglishShowcaseCard(onTryNow: () -> Unit) {
                   text = sinhala,
                   color = palette.onAccentContainer,
                   fontSize = 15.sp,
+                  lineHeight = 22.sp,
                   fontWeight = FontWeight.SemiBold,
                   fontFamily = SinhalaSafeFamily,
                 )
