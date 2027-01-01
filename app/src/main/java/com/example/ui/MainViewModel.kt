@@ -123,6 +123,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch { repository.setShowSuggestionBar(show) }
   }
 
+  fun setShowToolbar(show: Boolean) {
+    viewModelScope.launch { repository.setShowToolbar(show) }
+  }
+
+  fun setShowVoiceShortcut(show: Boolean) {
+    viewModelScope.launch { repository.setShowVoiceShortcut(show) }
+  }
+
+  fun setShowEmojiShortcut(show: Boolean) {
+    viewModelScope.launch { repository.setShowEmojiShortcut(show) }
+  }
+
+  fun setShowCalculatorShortcut(show: Boolean) {
+    viewModelScope.launch { repository.setShowCalculatorShortcut(show) }
+  }
+
   fun setAutoCapitalizationEnabled(enabled: Boolean) {
     viewModelScope.launch { repository.setAutoCapitalizationEnabled(enabled) }
   }

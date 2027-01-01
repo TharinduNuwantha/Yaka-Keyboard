@@ -79,8 +79,10 @@ fun KeyboardRootView(
   onInsertCalculatorResult: () -> Unit,
   onSaveCurrentClipboard: () -> Unit,
   onPasteClipboardItem: (ClipboardItem) -> Unit,
+  onCopyClipboardItem: (ClipboardItem) -> Unit,
   onPinClipboardItem: (ClipboardItem) -> Unit,
   onDeleteClipboardItem: (ClipboardItem) -> Unit,
+  onClearAllClipboard: () -> Unit,
   onClipboardSearchChange: (String) -> Unit,
   onSelectEmojiCategory: (Int) -> Unit,
   onEmojiSearchChange: (String) -> Unit,
@@ -94,6 +96,7 @@ fun KeyboardRootView(
   onVoiceSetLocale: (String) -> Unit,
   onVoiceInsert: (String) -> Unit,
   onSwitchIme: () -> Unit,
+  onOpenSettings: () -> Unit,
   onHideKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -124,6 +127,7 @@ fun KeyboardRootView(
             onOpenPanel = onSetPanel,
             onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
             onShortcut = onShortcut,
+            onOpenSettings = onOpenSettings,
             onHideKeyboard = onHideKeyboard,
           )
         } else {
@@ -148,6 +152,7 @@ fun KeyboardRootView(
           onOpenPanel = onSetPanel,
           onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
           onShortcut = onShortcut,
+          onOpenSettings = onOpenSettings,
           onHideKeyboard = onHideKeyboard,
         )
 
@@ -158,6 +163,7 @@ fun KeyboardRootView(
               onSelectInputMode = onSelectInputMode,
               onOpenPanel = onSetPanel,
               onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
+              onOpenSettings = onOpenSettings,
               onClose = { onSetPanel(KeyboardPanel.NONE) },
             )
           KeyboardPanel.CALCULATOR ->
@@ -181,8 +187,10 @@ fun KeyboardRootView(
               onSearchChange = onClipboardSearchChange,
               onSaveCurrent = onSaveCurrentClipboard,
               onPaste = onPasteClipboardItem,
+              onCopy = onCopyClipboardItem,
               onTogglePin = onPinClipboardItem,
               onDelete = onDeleteClipboardItem,
+              onClearAll = onClearAllClipboard,
               onClose = { onSetPanel(KeyboardPanel.NONE) },
             )
           KeyboardPanel.APP_SEARCH ->
@@ -639,21 +647,29 @@ private fun BottomActionRow(
       )
     }
 
-    IconKeyCap(
-      icon = Icons.Rounded.SentimentSatisfiedAlt,
-      contentDescription = stringResource(R.string.cd_emoji),
-      onClick = onOpenEmoji,
-      modifier = Modifier.weight(0.95f),
-      height = keyHeight,
-      iconSize = 20.dp,
-      animateEffects = state.keypressEffectsEnabled,
-      testTag = "key_emoji",
-    )
+    if (state.showEmojiShortcut) {
+      IconKeyCap(
+        icon = Icons.Rounded.SentimentSatisfiedAlt,
+        contentDescription = stringResource(R.string.cd_emoji),
+        onClick = onOpenEmoji,
+        modifier = Modifier.weight(0.95f),
+        height = keyHeight,
+        iconSize = 20.dp,
+        animateEffects = state.keypressEffectsEnabled,
+        testTag = "key_emoji",
+      )
+    }
 
+    val spaceWeight =
+      when {
+        state.hasNextInputMethod && state.showEmojiShortcut -> 3.1f
+        state.hasNextInputMethod || state.showEmojiShortcut -> 4.05f
+        else -> 5.0f
+      }
     KeyCap(
       label = if (state.fieldMode == InputFieldMode.TEXT) state.inputMode.spacebarLabel else "English",
       onClick = onSpace,
-      modifier = Modifier.weight(if (state.hasNextInputMethod) 3.1f else 4.05f),
+      modifier = Modifier.weight(spaceWeight),
       backgroundColor = palette.keySpacebarBg,
       textColor = if (isSinhalaMode) palette.textPrimary else palette.textSecondary,
       borderColor = if (isSinhalaMode) palette.accent.copy(alpha = 0.45f) else palette.keyCapBorder,
@@ -982,16 +998,15 @@ private fun EmojiPickerLayout(
 
   Column(modifier = Modifier.fillMaxWidth().height(250.dp).padding(horizontal = 6.dp, vertical = 6.dp)) {
     Row(
-      modifier = Modifier.fillMaxWidth().height(38.dp),
-      horizontalArrangement = Arrangement.spacedBy(2.dp),
+      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(40.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       tabs.forEach { (id, icon) ->
         val selected = state.emojiSearchQuery.isBlank() && state.emojiCategoryIndex == id
         Box(
           modifier =
-            Modifier.weight(1f)
-              .height(34.dp)
+            Modifier.size(width = 38.dp, height = 34.dp)
               .clip(RoundedCornerShape(9.dp))
               .background(if (selected) palette.accentContainer else Color.Transparent)
               .border(
@@ -1007,12 +1022,12 @@ private fun EmojiPickerLayout(
       }
     }
 
-    // Quick keyword search chips (no nested IME focus conflict)
+    // Quick keyword search chips (avoids nested IME focus conflict)
     Row(
       modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 3.dp),
       horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-      listOf("smile", "love", "lk", "food", "party", "fire", "ok").forEach { tag ->
+      listOf("smile", "love", "lk", "animal", "food", "travel", "sport", "party", "object", "symbol", "flag").forEach { tag ->
         val active = state.emojiSearchQuery == tag
         Box(
           modifier =

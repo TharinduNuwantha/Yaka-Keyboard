@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ElectricBolt
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PushPin
@@ -67,7 +68,7 @@ fun ToolsScreen(
   clipboardFeedback: String?,
   hasMicPermission: Boolean,
   hasSpeechService: Boolean,
-  onSaveShortcut: (trigger: String, expansion: String) -> Unit,
+  onSaveShortcut: (trigger: String, expansion: String, existingId: String?) -> Unit,
   onDeleteShortcut: (id: String) -> Unit,
   onSaveCurrentClipboard: () -> Unit,
   onCopyClip: (String) -> Unit,
@@ -80,6 +81,8 @@ fun ToolsScreen(
   val palette = YakaThemeTokens.palette
   var triggerInput by rememberSaveable { mutableStateOf("") }
   var expansionInput by rememberSaveable { mutableStateOf("") }
+  var editingShortcutId by rememberSaveable { mutableStateOf<String?>(null) }
+  var shortcutSearch by rememberSaveable { mutableStateOf("") }
   var clipSearch by rememberSaveable { mutableStateOf("") }
   var calcExpr by rememberSaveable { mutableStateOf("100+50") }
 
@@ -255,37 +258,83 @@ fun ToolsScreen(
             )
           }
 
-          Button(
-            onClick = {
-              if (triggerInput.isNotBlank() && expansionInput.isNotBlank()) {
-                onSaveShortcut(triggerInput, expansionInput)
-                triggerInput = ""
-                expansionInput = ""
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (editingShortcutId != null) {
+              OutlinedButton(
+                onClick = {
+                  editingShortcutId = null
+                  triggerInput = ""
+                  expansionInput = ""
+                },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(0.4f),
+              ) {
+                Text("Cancel", color = palette.textPrimary)
               }
-            },
-            enabled = triggerInput.isNotBlank() && expansionInput.isNotBlank(),
-            colors =
-              ButtonDefaults.buttonColors(
-                containerColor = palette.accent,
-                contentColor = palette.onAccent,
-              ),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().testTag("shortcut_add_button"),
-          ) {
-            Icon(imageVector = Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.size(6.dp))
-            Text("Save Shortcut")
+            }
+            Button(
+              onClick = {
+                if (triggerInput.isNotBlank() && expansionInput.isNotBlank()) {
+                  onSaveShortcut(triggerInput, expansionInput, editingShortcutId)
+                  editingShortcutId = null
+                  triggerInput = ""
+                  expansionInput = ""
+                }
+              },
+              enabled = triggerInput.isNotBlank() && expansionInput.isNotBlank(),
+              colors =
+                ButtonDefaults.buttonColors(
+                  containerColor = palette.accent,
+                  contentColor = palette.onAccent,
+                ),
+              shape = RoundedCornerShape(12.dp),
+              modifier = Modifier.weight(1f).testTag("shortcut_add_button"),
+            ) {
+              Icon(
+                imageVector = if (editingShortcutId != null) Icons.Rounded.Edit else Icons.Rounded.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.size(6.dp))
+              Text(if (editingShortcutId != null) "Update Shortcut" else "Save Shortcut")
+            }
           }
 
-          shortcuts.forEach { shortcut ->
+          if (shortcuts.isNotEmpty()) {
+            OutlinedTextField(
+              value = shortcutSearch,
+              onValueChange = { shortcutSearch = it },
+              label = { Text("Search shortcuts") },
+              singleLine = true,
+              shape = RoundedCornerShape(12.dp),
+              colors = fieldColors,
+              modifier = Modifier.fillMaxWidth().testTag("shortcut_search_input"),
+            )
+          }
+
+          val filteredShortcuts =
+            if (shortcutSearch.isBlank()) shortcuts
+            else {
+              val q = shortcutSearch.trim().lowercase()
+              shortcuts.filter {
+                it.trigger.lowercase().contains(q) || it.expansion.lowercase().contains(q)
+              }
+            }
+
+          filteredShortcuts.forEach { shortcut ->
             Row(
               modifier =
                 Modifier.fillMaxWidth()
                   .clip(RoundedCornerShape(12.dp))
                   .background(palette.surfaceElevated)
-                  .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                  .border(
+                    0.75.dp,
+                    if (editingShortcutId == shortcut.id) palette.accent else palette.outlineSubtle,
+                    RoundedCornerShape(12.dp),
+                  )
+                  .padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(10.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Box(
                 modifier =
@@ -310,11 +359,35 @@ fun ToolsScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
               )
-              IconButton(onClick = { onDeleteShortcut(shortcut.id) }) {
+              IconButton(
+                onClick = {
+                  editingShortcutId = shortcut.id
+                  triggerInput = shortcut.trigger
+                  expansionInput = shortcut.expansion
+                }
+              ) {
+                Icon(
+                  imageVector = Icons.Rounded.Edit,
+                  contentDescription = "Edit shortcut ${shortcut.trigger}",
+                  tint = palette.textSecondary,
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+              IconButton(
+                onClick = {
+                  if (editingShortcutId == shortcut.id) {
+                    editingShortcutId = null
+                    triggerInput = ""
+                    expansionInput = ""
+                  }
+                  onDeleteShortcut(shortcut.id)
+                }
+              ) {
                 Icon(
                   imageVector = Icons.Rounded.DeleteOutline,
                   contentDescription = "Delete shortcut ${shortcut.trigger}",
                   tint = palette.textSecondary,
+                  modifier = Modifier.size(18.dp),
                 )
               }
             }

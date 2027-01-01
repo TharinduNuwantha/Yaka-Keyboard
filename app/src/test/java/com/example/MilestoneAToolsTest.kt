@@ -1,7 +1,10 @@
 package com.example
 
+import com.example.ime.InputFieldMode
+import com.example.ime.KeyboardLayoutManager
 import com.example.ime.WijesekaraLayout
 import com.example.ime.ui.KeyboardData
+import com.example.settings.KeyboardInputMode
 import com.example.tools.CalculatorEngine
 import com.example.tools.ClipboardHistoryManager
 import com.example.tools.ClipboardItem
@@ -64,6 +67,9 @@ class MilestoneAToolsTest {
     val div = CalculatorEngine.evaluate("1000÷4") as CalculatorEngine.EvalResult.Success
     assertEquals("250", div.formatted)
 
+    val sub = CalculatorEngine.evaluate("250-75") as CalculatorEngine.EvalResult.Success
+    assertEquals("175", sub.formatted)
+
     val precedence = CalculatorEngine.evaluate("2+3*4") as CalculatorEngine.EvalResult.Success
     assertEquals("14", precedence.formatted)
 
@@ -93,6 +99,7 @@ class MilestoneAToolsTest {
   fun quickTextDefaultShortcutsJsonRoundTripAndMatchingWork() {
     val defaults = QuickTextManager.defaultShortcuts()
     assertTrue(defaults.any { it.trigger == "mk" && it.expansion == "මොකද කරන්නේ?" })
+    assertTrue(defaults.any { it.trigger == "koh" && it.expansion == "කොහොමද?" })
     assertTrue(defaults.any { it.trigger == "gm" && it.expansion == "Good morning!" })
     assertTrue(defaults.any { it.trigger == "thx" && it.expansion == "Thank you very much." })
 
@@ -139,11 +146,61 @@ class MilestoneAToolsTest {
 
   @Test
   fun emojiSearchMatchesSriLankanAndEnglishKeywords() {
+    val labels = KeyboardData.emojiCategories.map { it.label }
+    assertEquals(
+      listOf("Smileys", "People", "Animals", "Food", "Travel", "Activities", "Objects", "Symbols", "Flags"),
+      labels,
+    )
     assertTrue(KeyboardData.searchEmojis("lk").contains("🇱🇰"))
     assertTrue(KeyboardData.searchEmojis("ayubowan").contains("🙏"))
     assertTrue(KeyboardData.searchEmojis("smile").contains("😀"))
     assertTrue(KeyboardData.searchEmojis("fire").contains("🔥"))
+    assertTrue(KeyboardData.searchEmojis("animal").contains("🐘"))
+    assertTrue(KeyboardData.searchEmojis("travel").contains("✈️"))
+    assertTrue(KeyboardData.searchEmojis("sport").contains("🏏"))
+    assertTrue(KeyboardData.searchEmojis("object").contains("📱"))
+    assertTrue(KeyboardData.searchEmojis("flag").contains("🇱🇰"))
     assertNotNull(KeyboardData.allEmojis.firstOrNull())
     assertEquals(KeyboardData.allEmojis.size, KeyboardData.allEmojis.toSet().size)
+  }
+
+  @Test
+  fun layoutManagerResolvesAndCyclesAllThreeLayouts() {
+    assertEquals(3, KeyboardLayoutManager.allLayouts.size)
+    assertEquals(
+      KeyboardInputMode.SINHALA_WIJESEKARA,
+      KeyboardLayoutManager.resolveInitialMode(
+        InputFieldMode.TEXT,
+        KeyboardInputMode.SINHALA_WIJESEKARA,
+      ),
+    )
+    assertEquals(
+      KeyboardInputMode.ENGLISH,
+      KeyboardLayoutManager.resolveInitialMode(
+        InputFieldMode.PASSWORD,
+        KeyboardInputMode.SINHALA_PHONETIC,
+      ),
+    )
+    assertEquals(
+      KeyboardInputMode.ENGLISH,
+      KeyboardLayoutManager.resolveInitialMode(
+        InputFieldMode.EMAIL,
+        KeyboardInputMode.SINHALA_WIJESEKARA,
+      ),
+    )
+    assertEquals(
+      KeyboardInputMode.SINHALA_WIJESEKARA,
+      KeyboardLayoutManager.nextMode(KeyboardInputMode.SINHALA_PHONETIC),
+    )
+    assertEquals(
+      KeyboardInputMode.ENGLISH,
+      KeyboardLayoutManager.nextMode(KeyboardInputMode.SINHALA_WIJESEKARA),
+    )
+    assertEquals(
+      KeyboardInputMode.SINHALA_PHONETIC,
+      KeyboardLayoutManager.nextMode(KeyboardInputMode.ENGLISH),
+    )
+    assertTrue(KeyboardLayoutManager.definitionFor(KeyboardInputMode.SINHALA_PHONETIC).usesTransliteration)
+    assertTrue(KeyboardLayoutManager.definitionFor(KeyboardInputMode.SINHALA_WIJESEKARA).isDirectSinhala)
   }
 }

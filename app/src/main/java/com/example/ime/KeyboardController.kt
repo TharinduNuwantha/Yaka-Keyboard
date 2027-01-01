@@ -112,6 +112,10 @@ class KeyboardController(
         longPressDurationMs = settings.longPressDurationMs,
         doubleSpacePeriodEnabled = settings.doubleSpacePeriodEnabled,
         showSuggestionBar = settings.showSuggestionBar,
+        showToolbar = settings.showToolbar,
+        showVoiceShortcut = settings.showVoiceShortcut,
+        showEmojiShortcut = settings.showEmojiShortcut,
+        showCalculatorShortcut = settings.showCalculatorShortcut,
         autoCapitalizationEnabled = settings.autoCapitalizationEnabled,
         heightPreset = settings.heightPreset,
         themeMode = settings.themeMode,
@@ -178,16 +182,7 @@ class KeyboardController(
 
     lastSpaceTapMs = 0L
     lastWordBufferForEnglishShortcuts = ""
-    val initialMode =
-      when (mode) {
-        InputFieldMode.TEXT -> _state.value.preferredInputMode
-        InputFieldMode.PASSWORD,
-        InputFieldMode.NUMBER_PASSWORD,
-        InputFieldMode.EMAIL,
-        InputFieldMode.URL,
-        InputFieldMode.NUMBER,
-        InputFieldMode.PHONE -> KeyboardInputMode.ENGLISH
-      }
+    val initialMode = KeyboardLayoutManager.resolveInitialMode(mode, _state.value.preferredInputMode)
     val autoShift = shouldAutoCapitalize(mode, initialMode)
     _state.update {
       it.copy(
@@ -497,15 +492,7 @@ class KeyboardController(
     val current = _state.value
     if (current.isSecureField || current.isNumericPad) return
     val nextMode =
-      if (current.inputMode == KeyboardInputMode.ENGLISH) {
-        if (current.preferredInputMode == KeyboardInputMode.SINHALA_WIJESEKARA) {
-          KeyboardInputMode.SINHALA_WIJESEKARA
-        } else {
-          KeyboardInputMode.SINHALA_PHONETIC
-        }
-      } else {
-        KeyboardInputMode.ENGLISH
-      }
+      KeyboardLayoutManager.toggleSinhalaEnglish(current.inputMode, current.preferredInputMode)
     onSelectInputMode(nextMode)
   }
 
@@ -513,7 +500,7 @@ class KeyboardController(
   fun onCycleInputMode() {
     val current = _state.value
     if (current.isSecureField || current.isNumericPad) return
-    onSelectInputMode(current.inputMode.next())
+    onSelectInputMode(KeyboardLayoutManager.nextMode(current.inputMode))
   }
 
   fun onSelectInputMode(mode: KeyboardInputMode) {
@@ -621,6 +608,7 @@ class KeyboardController(
     }
     target.commitText(emoji, 1)
     onEmojiUsed(emoji)
+    _state.update { it.copy(layout = KeyboardLayout.LETTERS, emojiSearchQuery = "") }
   }
 
   fun onSwitchToNextIme() {

@@ -1,5 +1,6 @@
 package com.example.ime
 
+import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.VibrationEffect
@@ -8,6 +9,7 @@ import android.os.VibratorManager
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import com.example.MainActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
@@ -229,11 +231,21 @@ class KeyboardInputMethodService :
               performKeyHaptic()
               controller.onInsertPlainText(it.text)
             },
+            onCopyClipboardItem = {
+              clipboardManager.copyToSystemClipboard(it.text)
+              controller.setClipboardStatusMessage("Copied to system clipboard.")
+            },
             onPinClipboardItem = {
               serviceScope.launch { clipboardManager.togglePin(it.id) }
             },
             onDeleteClipboardItem = {
               serviceScope.launch { clipboardManager.delete(it.id) }
+            },
+            onClearAllClipboard = {
+              serviceScope.launch {
+                clipboardManager.clearAll()
+                controller.setClipboardStatusMessage("Cleared saved clipboard items.")
+              }
             },
             onClipboardSearchChange = { controller.updateClipboardSearch(it) },
             onSelectEmojiCategory = { controller.onSelectEmojiCategory(it) },
@@ -264,6 +276,10 @@ class KeyboardInputMethodService :
             onSwitchIme = {
               performKeyHaptic()
               controller.onSwitchToNextIme()
+            },
+            onOpenSettings = {
+              performKeyHaptic()
+              openCompanionSettings()
             },
             onHideKeyboard = {
               performKeyHaptic()
@@ -354,6 +370,18 @@ class KeyboardInputMethodService :
     } else if (token != null) {
       @Suppress("DEPRECATION")
       imm.switchToNextInputMethod(token, false)
+    }
+  }
+
+  private fun openCompanionSettings() {
+    runCatching {
+      val intent =
+        Intent(this, MainActivity::class.java).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+          putExtra(MainActivity.EXTRA_OPEN_TAB, "SETTINGS")
+        }
+      startActivity(intent)
+      requestHideSelf(0)
     }
   }
 

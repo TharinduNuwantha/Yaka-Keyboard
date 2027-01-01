@@ -30,18 +30,24 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardReturn
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ElectricBolt
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,13 +75,14 @@ fun ToolsDrawerPanel(
   onSelectInputMode: (KeyboardInputMode) -> Unit,
   onOpenPanel: (KeyboardPanel) -> Unit,
   onOpenEmoji: () -> Unit,
+  onOpenSettings: () -> Unit,
   onClose: () -> Unit,
 ) {
   val palette = YakaThemeTokens.palette
 
   Column(
-    modifier = Modifier.fillMaxWidth().height(242.dp).padding(horizontal = 8.dp, vertical = 8.dp),
-    verticalArrangement = Arrangement.spacedBy(10.dp),
+    modifier = Modifier.fillMaxWidth().height(252.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     PanelHeader(title = "Yaka Tools & Layouts", onClose = onClose)
 
@@ -86,7 +93,7 @@ fun ToolsDrawerPanel(
         Box(
           modifier =
             Modifier.weight(1f)
-              .height(42.dp)
+              .height(40.dp)
               .clip(RoundedCornerShape(10.dp))
               .background(if (selected) palette.accent else palette.keyCapNormal)
               .border(
@@ -117,18 +124,18 @@ fun ToolsDrawerPanel(
       }
     }
 
-    // Tool grid (real working utilities only)
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Tool grid (all 7 real working utilities including Keyboard Settings)
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
       ToolGridTile(
         icon = Icons.Rounded.Mic,
         label = "Voice",
-        enabled = !state.isSecureField,
+        enabled = !state.isSecureField && state.showVoiceShortcut,
         onClick = { onOpenPanel(KeyboardPanel.VOICE) },
         modifier = Modifier.weight(1f),
         testTag = "tool_voice",
       )
       ToolGridTile(
-        icon = Icons.Rounded.Translate,
+        icon = Icons.Rounded.SentimentSatisfiedAlt,
         label = "Emoji",
         enabled = true,
         onClick = onOpenEmoji,
@@ -138,14 +145,22 @@ fun ToolsDrawerPanel(
       ToolGridTile(
         icon = Icons.Rounded.Calculate,
         label = "Calculator",
-        enabled = true,
+        enabled = state.showCalculatorShortcut,
         onClick = { onOpenPanel(KeyboardPanel.CALCULATOR) },
         modifier = Modifier.weight(1f),
         testTag = "tool_calculator",
       )
+      ToolGridTile(
+        icon = Icons.Rounded.Settings,
+        label = "Settings",
+        enabled = true,
+        onClick = onOpenSettings,
+        modifier = Modifier.weight(1f),
+        testTag = "tool_settings",
+      )
     }
 
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
       ToolGridTile(
         icon = Icons.Rounded.ElectricBolt,
         label = "Quick Text",
@@ -428,23 +443,26 @@ fun ClipboardPanel(
   onSearchChange: (String) -> Unit,
   onSaveCurrent: () -> Unit,
   onPaste: (ClipboardItem) -> Unit,
+  onCopy: (ClipboardItem) -> Unit,
   onTogglePin: (ClipboardItem) -> Unit,
   onDelete: (ClipboardItem) -> Unit,
+  onClearAll: () -> Unit,
   onClose: () -> Unit,
 ) {
   val palette = YakaThemeTokens.palette
+  var confirmClear by remember { mutableStateOf(false) }
   val filtered =
     if (searchQuery.isBlank()) items
     else items.filter { it.text.lowercase().contains(searchQuery.trim().lowercase()) }
 
   Column(
-    modifier = Modifier.fillMaxWidth().height(246.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+    modifier = Modifier.fillMaxWidth().height(250.dp).padding(horizontal = 8.dp, vertical = 8.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Text(
         text = "Smart Clipboard",
@@ -453,6 +471,33 @@ fun ClipboardPanel(
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.weight(1f),
       )
+      if (items.isNotEmpty()) {
+        Box(
+          modifier =
+            Modifier.minimumInteractiveComponentSize()
+              .height(32.dp)
+              .clip(RoundedCornerShape(8.dp))
+              .background(if (confirmClear) palette.accentSecondary else palette.keyCapFunction)
+              .testTag("clipboard_clear_all_button")
+              .clickable {
+                if (confirmClear) {
+                  onClearAll()
+                  confirmClear = false
+                } else {
+                  confirmClear = true
+                }
+              }
+              .padding(horizontal = 9.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = if (confirmClear) "Tap to clear" else "Clear all",
+            color = if (confirmClear) palette.onAccent else palette.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+          )
+        }
+      }
       Box(
         modifier =
           Modifier.minimumInteractiveComponentSize()
@@ -460,7 +505,10 @@ fun ClipboardPanel(
             .clip(RoundedCornerShape(8.dp))
             .background(palette.accent)
             .testTag("clipboard_save_button")
-            .clickable(onClick = onSaveCurrent)
+            .clickable {
+              confirmClear = false
+              onSaveCurrent()
+            }
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
       ) {
@@ -525,7 +573,7 @@ fun ClipboardPanel(
     if (displayed.isEmpty()) {
       Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
         Text(
-          text = "Tap \"Save copied\" to save non-sensitive clipboard text locally. No background snooping.",
+          text = "Tap \"Save copied\" to save non-sensitive text locally. Never stores passwords or monitors in background.",
           color = palette.textSecondary,
           fontSize = 12.sp,
           textAlign = TextAlign.Center,
@@ -549,7 +597,7 @@ fun ClipboardPanel(
                   RoundedCornerShape(11.dp),
                 )
                 .clickable { onPaste(item) }
-                .padding(start = 11.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 11.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Text(
@@ -565,7 +613,22 @@ fun ClipboardPanel(
             Box(
               modifier =
                 Modifier.minimumInteractiveComponentSize()
-                  .size(34.dp)
+                  .size(32.dp)
+                  .clip(RoundedCornerShape(8.dp))
+                  .clickable { onCopy(item) },
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.ContentCopy,
+                contentDescription = "Copy clip again",
+                tint = palette.textSecondary,
+                modifier = Modifier.size(15.dp),
+              )
+            }
+            Box(
+              modifier =
+                Modifier.minimumInteractiveComponentSize()
+                  .size(32.dp)
                   .clip(RoundedCornerShape(8.dp))
                   .clickable { onTogglePin(item) },
               contentAlignment = Alignment.Center,
@@ -574,13 +637,13 @@ fun ClipboardPanel(
                 imageVector = Icons.Rounded.PushPin,
                 contentDescription = if (item.isPinned) "Unpin" else "Pin",
                 tint = if (item.isPinned) palette.accent else palette.textTertiary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(15.dp),
               )
             }
             Box(
               modifier =
                 Modifier.minimumInteractiveComponentSize()
-                  .size(34.dp)
+                  .size(32.dp)
                   .clip(RoundedCornerShape(8.dp))
                   .clickable { onDelete(item) },
               contentAlignment = Alignment.Center,
@@ -589,7 +652,7 @@ fun ClipboardPanel(
                 imageVector = Icons.Rounded.DeleteOutline,
                 contentDescription = "Delete clip",
                 tint = palette.textTertiary,
-                modifier = Modifier.size(17.dp),
+                modifier = Modifier.size(16.dp),
               )
             }
           }
@@ -796,7 +859,7 @@ fun VoiceTypingPanel(
           voice.partialText.isNotEmpty() -> voice.partialText
           voice.errorMessage != null -> voice.errorMessage
           isListening -> "Listening (${voice.localeTag})… Tap to stop"
-          else -> "Tap mic to speak • Uses your device's speech service"
+          else -> "Uses device speech service (may require internet). No audio stored."
         }
       Text(
         text = statusText,

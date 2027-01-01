@@ -75,6 +75,7 @@ class QuickTextManager(private val context: Context) {
     fun defaultShortcuts(): List<TextShortcut> =
       listOf(
         TextShortcut(id = "default_mk", trigger = "mk", expansion = "මොකද කරන්නේ?"),
+        TextShortcut(id = "default_koh", trigger = "koh", expansion = "කොහොමද?"),
         TextShortcut(id = "default_gm", trigger = "gm", expansion = "Good morning!"),
         TextShortcut(id = "default_thx", trigger = "thx", expansion = "Thank you very much."),
       )

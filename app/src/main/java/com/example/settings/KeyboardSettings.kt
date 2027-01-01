@@ -97,6 +97,10 @@ data class KeyboardSettings(
   val longPressDurationMs: Int = 380,
   val doubleSpacePeriodEnabled: Boolean = true,
   val showSuggestionBar: Boolean = true,
+  val showToolbar: Boolean = true,
+  val showVoiceShortcut: Boolean = true,
+  val showEmojiShortcut: Boolean = true,
+  val showCalculatorShortcut: Boolean = true,
   val autoCapitalizationEnabled: Boolean = false,
   val heightPreset: KeyboardHeightPreset = KeyboardHeightPreset.NORMAL,
   val clipboardRetentionLimit: Int = 25,
@@ -116,6 +120,10 @@ class KeyboardSettingsRepository(private val context: Context) {
     val LONG_PRESS_DURATION_MS = intPreferencesKey("long_press_duration_ms")
     val DOUBLE_SPACE_PERIOD = booleanPreferencesKey("double_space_period_enabled")
     val SHOW_SUGGESTION_BAR = booleanPreferencesKey("show_suggestion_bar")
+    val SHOW_TOOLBAR = booleanPreferencesKey("show_toolbar")
+    val SHOW_VOICE_SHORTCUT = booleanPreferencesKey("show_voice_shortcut")
+    val SHOW_EMOJI_SHORTCUT = booleanPreferencesKey("show_emoji_shortcut")
+    val SHOW_CALCULATOR_SHORTCUT = booleanPreferencesKey("show_calculator_shortcut")
     val AUTO_CAPITALIZATION = booleanPreferencesKey("auto_capitalization_enabled")
     val HEIGHT_PRESET = stringPreferencesKey("height_preset")
     val CLIPBOARD_RETENTION = intPreferencesKey("clipboard_retention_limit")
@@ -134,6 +142,10 @@ class KeyboardSettingsRepository(private val context: Context) {
         longPressDurationMs = (prefs[Keys.LONG_PRESS_DURATION_MS] ?: 380).coerceIn(200, 700),
         doubleSpacePeriodEnabled = prefs[Keys.DOUBLE_SPACE_PERIOD] ?: true,
         showSuggestionBar = prefs[Keys.SHOW_SUGGESTION_BAR] ?: true,
+        showToolbar = prefs[Keys.SHOW_TOOLBAR] ?: true,
+        showVoiceShortcut = prefs[Keys.SHOW_VOICE_SHORTCUT] ?: true,
+        showEmojiShortcut = prefs[Keys.SHOW_EMOJI_SHORTCUT] ?: true,
+        showCalculatorShortcut = prefs[Keys.SHOW_CALCULATOR_SHORTCUT] ?: true,
         autoCapitalizationEnabled = prefs[Keys.AUTO_CAPITALIZATION] ?: false,
         heightPreset = KeyboardHeightPreset.fromKey(prefs[Keys.HEIGHT_PRESET]),
         clipboardRetentionLimit = (prefs[Keys.CLIPBOARD_RETENTION] ?: 25).coerceIn(5, 100),
@@ -182,6 +194,30 @@ class KeyboardSettingsRepository(private val context: Context) {
   suspend fun setShowSuggestionBar(show: Boolean) {
     context.yakaSettingsDataStore.edit { prefs ->
       prefs[Keys.SHOW_SUGGESTION_BAR] = show
+    }
+  }
+
+  suspend fun setShowToolbar(show: Boolean) {
+    context.yakaSettingsDataStore.edit { prefs ->
+      prefs[Keys.SHOW_TOOLBAR] = show
+    }
+  }
+
+  suspend fun setShowVoiceShortcut(show: Boolean) {
+    context.yakaSettingsDataStore.edit { prefs ->
+      prefs[Keys.SHOW_VOICE_SHORTCUT] = show
+    }
+  }
+
+  suspend fun setShowEmojiShortcut(show: Boolean) {
+    context.yakaSettingsDataStore.edit { prefs ->
+      prefs[Keys.SHOW_EMOJI_SHORTCUT] = show
+    }
+  }
+
+  suspend fun setShowCalculatorShortcut(show: Boolean) {
+    context.yakaSettingsDataStore.edit { prefs ->
+      prefs[Keys.SHOW_CALCULATOR_SHORTCUT] = show
     }
   }
 

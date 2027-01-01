@@ -5,6 +5,7 @@ import android.view.inputmethod.EditorInfo
 import com.example.ime.EnterAction
 import com.example.ime.InputFieldMode
 import com.example.ime.KeyboardController
+import com.example.ime.KeyboardLayout
 import com.example.ime.KeyboardPanel
 import com.example.ime.ShiftState
 import com.example.ime.TextInputTarget
@@ -426,5 +427,38 @@ class KeyboardControllerTest {
     assertEquals(KeyboardPanel.NONE, controller.state.value.activePanel)
     controller.onSetPanel(KeyboardPanel.VOICE)
     assertEquals(KeyboardPanel.NONE, controller.state.value.activePanel)
+  }
+
+  @Test
+  fun emojiSelectionInsertsUnicodeAndReturnsToLetters() {
+    val target = FakeTextInputTarget()
+    var recordedEmoji: String? = null
+    val controller = KeyboardController(target, onEmojiUsed = { recordedEmoji = it })
+    controller.onStartInput(editorInfo(InputType.TYPE_CLASS_TEXT))
+    controller.onSetLayout(KeyboardLayout.EMOJI)
+    assertEquals(KeyboardLayout.EMOJI, controller.state.value.layout)
+
+    controller.onEmojiSelected("🇱🇰")
+    assertEquals("🇱🇰", target.committed.toString())
+    assertEquals("🇱🇰", recordedEmoji)
+    assertEquals(KeyboardLayout.LETTERS, controller.state.value.layout)
+  }
+
+  @Test
+  fun toolbarAndShortcutVisibilitySettingsSyncToKeyboardState() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    controller.updateSettings(
+      KeyboardSettings(
+        showToolbar = false,
+        showVoiceShortcut = false,
+        showEmojiShortcut = false,
+        showCalculatorShortcut = false,
+      )
+    )
+    assertFalse(controller.state.value.showToolbar)
+    assertFalse(controller.state.value.showVoiceShortcut)
+    assertFalse(controller.state.value.showEmojiShortcut)
+    assertFalse(controller.state.value.showCalculatorShortcut)
   }
 }

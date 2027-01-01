@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardReturn
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -439,6 +441,7 @@ fun SuggestionStrip(
   onOpenPanel: (KeyboardPanel) -> Unit,
   onOpenEmoji: () -> Unit,
   onShortcut: (String) -> Unit,
+  onOpenSettings: () -> Unit,
   onHideKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -593,8 +596,8 @@ fun SuggestionStrip(
               }
             }
           }
-          else -> {
-            // Clean, uncrowded expandable keyboard toolbar
+          state.showToolbar -> {
+            // Clean, horizontally scrollable expandable keyboard toolbar
             Row(
               modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
               verticalAlignment = Alignment.CenterVertically,
@@ -607,20 +610,24 @@ fun SuggestionStrip(
                 onClick = { onOpenPanel(KeyboardPanel.TOOLS_DRAWER) },
                 testTag = "toolbar_tools",
               )
-              ToolbarIconButton(
-                icon = Icons.Rounded.Mic,
-                contentDescription = "Voice typing",
-                active = state.activePanel == KeyboardPanel.VOICE,
-                onClick = { onOpenPanel(KeyboardPanel.VOICE) },
-                testTag = "toolbar_voice",
-              )
-              ToolbarIconButton(
-                icon = Icons.Rounded.SentimentSatisfiedAlt,
-                contentDescription = stringResource(R.string.cd_emoji),
-                active = false,
-                onClick = onOpenEmoji,
-                testTag = "toolbar_emoji",
-              )
+              if (state.showVoiceShortcut) {
+                ToolbarIconButton(
+                  icon = Icons.Rounded.Mic,
+                  contentDescription = "Voice typing",
+                  active = state.activePanel == KeyboardPanel.VOICE,
+                  onClick = { onOpenPanel(KeyboardPanel.VOICE) },
+                  testTag = "toolbar_voice",
+                )
+              }
+              if (state.showEmojiShortcut) {
+                ToolbarIconButton(
+                  icon = Icons.Rounded.SentimentSatisfiedAlt,
+                  contentDescription = stringResource(R.string.cd_emoji),
+                  active = false,
+                  onClick = onOpenEmoji,
+                  testTag = "toolbar_emoji",
+                )
+              }
               ToolbarIconButton(
                 icon = Icons.Rounded.ContentPaste,
                 contentDescription = "Clipboard",
@@ -628,14 +635,47 @@ fun SuggestionStrip(
                 onClick = { onOpenPanel(KeyboardPanel.CLIPBOARD) },
                 testTag = "toolbar_clipboard",
               )
+              if (state.showCalculatorShortcut) {
+                ToolbarIconButton(
+                  icon = Icons.Rounded.Calculate,
+                  contentDescription = "Calculator",
+                  active = state.activePanel == KeyboardPanel.CALCULATOR,
+                  onClick = { onOpenPanel(KeyboardPanel.CALCULATOR) },
+                  testTag = "toolbar_calculator",
+                )
+              }
               ToolbarIconButton(
-                icon = Icons.Rounded.Calculate,
-                contentDescription = "Calculator",
-                active = state.activePanel == KeyboardPanel.CALCULATOR,
-                onClick = { onOpenPanel(KeyboardPanel.CALCULATOR) },
-                testTag = "toolbar_calculator",
+                icon = Icons.Rounded.ElectricBolt,
+                contentDescription = "Quick text shortcuts",
+                active = state.activePanel == KeyboardPanel.QUICK_TEXT,
+                onClick = { onOpenPanel(KeyboardPanel.QUICK_TEXT) },
+                testTag = "toolbar_quick_text",
+              )
+              ToolbarIconButton(
+                icon = Icons.Rounded.Apps,
+                contentDescription = "Search installed apps",
+                active = state.activePanel == KeyboardPanel.APP_SEARCH,
+                onClick = { onOpenPanel(KeyboardPanel.APP_SEARCH) },
+                testTag = "toolbar_apps",
+              )
+              ToolbarIconButton(
+                icon = Icons.Rounded.Settings,
+                contentDescription = "Keyboard settings",
+                active = false,
+                onClick = onOpenSettings,
+                testTag = "toolbar_settings",
               )
             }
+          }
+          else -> {
+            // Toolbar hidden by user preference — keep minimal drawer trigger only
+            ToolbarIconButton(
+              icon = Icons.Rounded.GridView,
+              contentDescription = "Open tools",
+              active = state.activePanel == KeyboardPanel.TOOLS_DRAWER,
+              onClick = { onOpenPanel(KeyboardPanel.TOOLS_DRAWER) },
+              testTag = "toolbar_tools",
+            )
           }
         }
       }

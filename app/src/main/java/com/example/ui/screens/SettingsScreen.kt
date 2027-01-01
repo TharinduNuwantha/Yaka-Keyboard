@@ -26,7 +26,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -64,9 +64,14 @@ fun SettingsScreen(
   onToggleKeypressEffects: (Boolean) -> Unit,
   onToggleDoubleSpacePeriod: (Boolean) -> Unit,
   onToggleSuggestionBar: (Boolean) -> Unit,
+  onToggleToolbar: (Boolean) -> Unit,
+  onToggleVoiceShortcut: (Boolean) -> Unit,
+  onToggleEmojiShortcut: (Boolean) -> Unit,
+  onToggleCalculatorShortcut: (Boolean) -> Unit,
   onToggleAutoCap: (Boolean) -> Unit,
   onSelectLongPressMs: (Int) -> Unit,
   onSelectClipboardRetention: (Int) -> Unit,
+  onOpenTools: () -> Unit,
   onClearClipboard: () -> Unit,
   onClearShortcuts: () -> Unit,
   onOpenPrivacy: () -> Unit,
@@ -260,6 +265,42 @@ fun SettingsScreen(
         }
       }
 
+      // Toolbar & Shortcuts
+      SettingsSectionCard(
+        icon = Icons.Rounded.ViewCarousel,
+        title = "Toolbar & shortcuts",
+        description = "Control which quick tools appear above the keyboard",
+      ) {
+        SettingToggleRow(
+          title = "Show keyboard toolbar",
+          subtitle = "Display quick-access icons when not typing a word",
+          checked = settings.showToolbar,
+          testTag = "setting_toolbar_switch",
+          onCheckedChange = onToggleToolbar,
+        )
+        SettingToggleRow(
+          title = "Voice typing shortcut",
+          subtitle = "Show microphone shortcut in toolbar and tools drawer",
+          checked = settings.showVoiceShortcut,
+          testTag = "setting_voice_shortcut_switch",
+          onCheckedChange = onToggleVoiceShortcut,
+        )
+        SettingToggleRow(
+          title = "Emoji shortcut",
+          subtitle = "Show emoji key in toolbar and bottom keyboard row",
+          checked = settings.showEmojiShortcut,
+          testTag = "setting_emoji_shortcut_switch",
+          onCheckedChange = onToggleEmojiShortcut,
+        )
+        SettingToggleRow(
+          title = "Calculator shortcut",
+          subtitle = "Show built-in calculator in toolbar and tools drawer",
+          checked = settings.showCalculatorShortcut,
+          testTag = "setting_calc_shortcut_switch",
+          onCheckedChange = onToggleCalculatorShortcut,
+        )
+      }
+
       // Privacy & Data Retention Controls
       SettingsSectionCard(
         icon = Icons.Rounded.DeleteSweep,
@@ -299,6 +340,13 @@ fun SettingsScreen(
           ) {
             Text("Clear Shortcuts", color = palette.textPrimary, fontSize = 12.sp)
           }
+        }
+        OutlinedButton(
+          onClick = onOpenTools,
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.fillMaxWidth().testTag("settings_manage_tools_button"),
+        ) {
+          Text("Manage Clipboard & Quick Text in Tools", color = palette.accent, fontSize = 12.sp)
         }
       }
 

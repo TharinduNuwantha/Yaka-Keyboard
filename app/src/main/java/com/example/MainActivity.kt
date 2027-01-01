@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ime.ImeStatusHelper
 import com.example.settings.ThemeMode
+import com.example.ui.AppTab
 import com.example.ui.MainViewModel
 import com.example.ui.YakaAppRoot
 import com.example.ui.theme.YakaTheme
@@ -23,6 +25,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    handleOpenTabIntent(intent)
     enableEdgeToEdge()
     setContent {
       val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -52,10 +55,14 @@ class MainActivity : ComponentActivity() {
           onToggleKeypressEffects = viewModel::setKeypressEffectsEnabled,
           onToggleDoubleSpacePeriod = viewModel::setDoubleSpacePeriodEnabled,
           onToggleSuggestionBar = viewModel::setShowSuggestionBar,
+          onToggleToolbar = viewModel::setShowToolbar,
+          onToggleVoiceShortcut = viewModel::setShowVoiceShortcut,
+          onToggleEmojiShortcut = viewModel::setShowEmojiShortcut,
+          onToggleCalculatorShortcut = viewModel::setShowCalculatorShortcut,
           onToggleAutoCap = viewModel::setAutoCapitalizationEnabled,
           onSelectLongPressMs = viewModel::setLongPressDurationMs,
           onSelectClipboardRetention = viewModel::setClipboardRetentionLimit,
-          onSaveShortcut = { t, e -> viewModel.saveShortcut(t, e) },
+          onSaveShortcut = { t, e, id -> viewModel.saveShortcut(t, e, id) },
           onDeleteShortcut = viewModel::deleteShortcut,
           onClearShortcuts = viewModel::clearAllShortcuts,
           onSaveCurrentClipboard = viewModel::saveCurrentClipboard,
@@ -71,6 +78,11 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    handleOpenTabIntent(intent)
+  }
+
   override fun onResume() {
     super.onResume()
     viewModel.refreshImeStatus()
@@ -83,5 +95,15 @@ class MainActivity : ComponentActivity() {
       viewModel.refreshImeStatus()
       viewModel.refreshVoiceStatus()
     }
+  }
+
+  private fun handleOpenTabIntent(intent: Intent?) {
+    val tabName = intent?.getStringExtra(EXTRA_OPEN_TAB) ?: return
+    val tab = AppTab.entries.firstOrNull { it.name.equals(tabName, ignoreCase = true) } ?: return
+    viewModel.selectTab(tab)
+  }
+
+  companion object {
+    const val EXTRA_OPEN_TAB = "extra_open_tab"
   }
 }
