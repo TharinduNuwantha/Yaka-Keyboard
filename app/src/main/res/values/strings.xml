@@ -7,12 +7,14 @@
     <string name="version_label">Version 1.0.0</string>
 
     <!-- IME Subtypes -->
-    <string name="subtype_sinhala">Sinhala (Singlish)</string>
+    <string name="subtype_sinhala">Sinhala (Phonetic / Singlish)</string>
+    <string name="subtype_sinhala_wijesekara">Sinhala (Wijesekara)</string>
     <string name="subtype_english">English (US)</string>
 
     <!-- Navigation -->
     <string name="nav_setup">Setup</string>
     <string name="nav_test">Test</string>
+    <string name="nav_tools">Tools</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Setup Screen -->

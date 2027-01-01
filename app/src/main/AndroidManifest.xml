@@ -4,6 +4,20 @@
     <!-- Normal install-time permission solely for optional keypress haptic feedback -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Dangerous permission requested at runtime ONLY when the user taps Voice Typing -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Minimal package visibility for App Search launcher and Speech Recognition service -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

@@ -5,11 +5,15 @@ import android.view.inputmethod.EditorInfo
 import com.example.ime.EnterAction
 import com.example.ime.InputFieldMode
 import com.example.ime.KeyboardController
+import com.example.ime.KeyboardPanel
 import com.example.ime.ShiftState
 import com.example.ime.TextInputTarget
+import com.example.ime.WijesekaraLayout
+import com.example.settings.KeyboardInputMode
 import com.example.settings.KeyboardLanguage
 import com.example.settings.KeyboardSettings
 import com.example.settings.ThemeMode
+import com.example.tools.TextShortcut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -300,5 +304,127 @@ class KeyboardControllerTest {
     repeat(70) { controller.onCharacterKey("a") }
     assertTrue(controller.state.value.composingRaw.length < 64)
     assertTrue(target.committed.isNotEmpty())
+  }
+
+  @Test
+  fun threeModeCyclingSwitchesPhoneticWijesekaraAndEnglish() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    controller.onStartInput(editorInfo(InputType.TYPE_CLASS_TEXT))
+
+    assertEquals(KeyboardInputMode.SINHALA_PHONETIC, controller.state.value.inputMode)
+    controller.onCycleInputMode()
+    assertEquals(KeyboardInputMode.SINHALA_WIJESEKARA, controller.state.value.inputMode)
+    controller.onCycleInputMode()
+    assertEquals(KeyboardInputMode.ENGLISH, controller.state.value.inputMode)
+    controller.onCycleInputMode()
+    assertEquals(KeyboardInputMode.SINHALA_PHONETIC, controller.state.value.inputMode)
+  }
+
+  @Test
+  fun wijesekaraCommitsDirectUnicodeAndIsBlockedInSecureFields() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    controller.onStartInput(editorInfo(InputType.TYPE_CLASS_TEXT))
+    controller.onSelectInputMode(KeyboardInputMode.SINHALA_WIJESEKARA)
+
+    val kaKey = WijesekaraLayout.row2.first { it.id == "l" }
+    val halKey = WijesekaraLayout.row2.first { it.id == "a" }
+    controller.onWijesekaraKey(kaKey)
+    controller.onWijesekaraKey(halKey)
+    assertEquals("ක්", target.committed.toString())
+
+    // Shifted Wijesekara produces ඛ and resets single-shot shift
+    controller.onShiftTap()
+    controller.onWijesekaraKey(kaKey)
+    assertEquals("ක්ඛ", target.committed.toString())
+    assertEquals(ShiftState.OFF, controller.state.value.shiftState)
+
+    // Blocked in password field
+    controller.onStartInput(
+      editorInfo(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+    )
+    target.committed.clear()
+    controller.onWijesekaraKey(kaKey)
+    assertEquals("", target.committed.toString())
+  }
+
+  @Test
+  fun quickTextExpansionWorksInSinhalaAndEnglishModes() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    val shortcuts = listOf(TextShortcut(id = "1", trigger = "mk", expansion = "මොකද කරන්නේ?"))
+    controller.updateShortcuts(shortcuts)
+    controller.onStartInput(editorInfo(InputType.TYPE_CLASS_TEXT))
+
+    // Sinhala phonetic composing buffer match
+    "mk".forEach { controller.onCharacterKey(it.toString()) }
+    assertEquals(1, controller.state.value.shortcutSuggestions.size)
+    controller.onExpandQuickText(controller.state.value.shortcutSuggestions.first())
+    assertEquals("මොකද කරන්නේ?", target.committed.toString())
+
+    // English mode match replaces the typed trigger word
+    target.committed.clear()
+    controller.onSelectInputMode(KeyboardInputMode.ENGLISH)
+    "mk".forEach { controller.onCharacterKey(it.toString()) }
+    assertEquals(1, controller.state.value.shortcutSuggestions.size)
+    controller.onExpandQuickText(controller.state.value.shortcutSuggestions.first())
+    assertEquals("මොකද කරන්නේ?", target.committed.toString())
+  }
+
+  @Test
+  fun doubleSpacePeriodAndAutoCapitalizationWorkInEnglishMode() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    controller.updateSettings(
+      KeyboardSettings(
+        defaultInputMode = KeyboardInputMode.ENGLISH,
+        doubleSpacePeriodEnabled = true,
+        autoCapitalizationEnabled = true,
+      )
+    )
+    controller.onStartInput(editorInfo(InputType.TYPE_CLASS_TEXT))
+    assertEquals(ShiftState.SHIFTED, controller.state.value.shiftState)
+
+    controller.onCharacterKey("h")
+    controller.onCharacterKey("i")
+    assertEquals("Hi", target.committed.toString())
+
+    controller.onSpace(nowMs = 1000L)
+    controller.onSpace(nowMs = 1200L)
+    assertEquals("Hi. ", target.committed.toString())
+    assertEquals(ShiftState.SHIFTED, controller.state.value.shiftState)
+  }
+
+  @Test
+  fun calculatorEvaluatesInsertsAndHandlesDivideByZero() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    controller.onStartInput(editorInfo(InputType.TYPE_CLASS_TEXT))
+    controller.onSetPanel(KeyboardPanel.CALCULATOR)
+    assertEquals(KeyboardPanel.CALCULATOR, controller.state.value.activePanel)
+
+    listOf("1", "0", "0", "+", "5", "0").forEach { controller.onCalculatorKey(it) }
+    assertEquals("150", controller.state.value.calculatorPreview)
+    controller.onInsertCalculatorResult()
+    assertEquals("150", target.committed.toString())
+
+    controller.onCalculatorKey("C")
+    listOf("8", "/", "0", "=").forEach { controller.onCalculatorKey(it) }
+    assertEquals("Cannot divide by zero", controller.state.value.calculatorError)
+  }
+
+  @Test
+  fun secureFieldsBlockClipboardAndVoicePanels() {
+    val target = FakeTextInputTarget()
+    val controller = KeyboardController(target)
+    controller.onStartInput(
+      editorInfo(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+    )
+
+    controller.onSetPanel(KeyboardPanel.CLIPBOARD)
+    assertEquals(KeyboardPanel.NONE, controller.state.value.activePanel)
+    controller.onSetPanel(KeyboardPanel.VOICE)
+    assertEquals(KeyboardPanel.NONE, controller.state.value.activePanel)
   }
 }

@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -27,12 +29,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.settings.KeyboardLanguage
+import com.example.settings.KeyboardHeightPreset
+import com.example.settings.KeyboardInputMode
 import com.example.settings.ThemeMode
 import com.example.ui.screens.PrivacyScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SetupScreen
 import com.example.ui.screens.TestScreen
+import com.example.ui.screens.ToolsScreen
 import com.example.ui.theme.YakaThemeTokens
 
 @Composable
@@ -41,9 +45,25 @@ fun YakaAppRoot(
   onSelectTab: (AppTab) -> Unit,
   onEnableKeyboard: () -> Unit,
   onSelectDefaultKeyboard: () -> Unit,
-  onSelectDefaultLanguage: (KeyboardLanguage) -> Unit,
+  onSelectDefaultInputMode: (KeyboardInputMode) -> Unit,
   onSelectThemeMode: (ThemeMode) -> Unit,
+  onSelectHeightPreset: (KeyboardHeightPreset) -> Unit,
   onToggleVibration: (Boolean) -> Unit,
+  onToggleKeypressEffects: (Boolean) -> Unit,
+  onToggleDoubleSpacePeriod: (Boolean) -> Unit,
+  onToggleSuggestionBar: (Boolean) -> Unit,
+  onToggleAutoCap: (Boolean) -> Unit,
+  onSelectLongPressMs: (Int) -> Unit,
+  onSelectClipboardRetention: (Int) -> Unit,
+  onSaveShortcut: (String, String) -> Unit,
+  onDeleteShortcut: (String) -> Unit,
+  onClearShortcuts: () -> Unit,
+  onSaveCurrentClipboard: () -> Unit,
+  onCopyClip: (String) -> Unit,
+  onTogglePinClip: (String) -> Unit,
+  onDeleteClip: (String) -> Unit,
+  onClearClipboard: () -> Unit,
+  onVoicePermissionResult: () -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
 ) {
@@ -52,6 +72,7 @@ fun YakaAppRoot(
     listOf(
       Triple(AppTab.SETUP, R.string.nav_setup, Icons.Rounded.VerifiedUser to Icons.Outlined.VerifiedUser),
       Triple(AppTab.TEST, R.string.nav_test, Icons.Rounded.Keyboard to Icons.Outlined.Keyboard),
+      Triple(AppTab.TOOLS, R.string.nav_tools, Icons.Rounded.Build to Icons.Outlined.Build),
       Triple(AppTab.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings to Icons.Outlined.Settings),
     )
 
@@ -92,9 +113,25 @@ fun YakaAppRoot(
             onSelectDefaultKeyboard = onSelectDefaultKeyboard,
             onOpenTest = { onSelectTab(AppTab.TEST) },
             onOpenSettings = { onSelectTab(AppTab.SETTINGS) },
-            onSelectDefaultLanguage = onSelectDefaultLanguage,
+            onSelectDefaultInputMode = onSelectDefaultInputMode,
             onSelectThemeMode = onSelectThemeMode,
+            onSelectHeightPreset = onSelectHeightPreset,
             onToggleVibration = onToggleVibration,
+            onToggleKeypressEffects = onToggleKeypressEffects,
+            onToggleDoubleSpacePeriod = onToggleDoubleSpacePeriod,
+            onToggleSuggestionBar = onToggleSuggestionBar,
+            onToggleAutoCap = onToggleAutoCap,
+            onSelectLongPressMs = onSelectLongPressMs,
+            onSelectClipboardRetention = onSelectClipboardRetention,
+            onSaveShortcut = onSaveShortcut,
+            onDeleteShortcut = onDeleteShortcut,
+            onClearShortcuts = onClearShortcuts,
+            onSaveCurrentClipboard = onSaveCurrentClipboard,
+            onCopyClip = onCopyClip,
+            onTogglePinClip = onTogglePinClip,
+            onDeleteClip = onDeleteClip,
+            onClearClipboard = onClearClipboard,
+            onVoicePermissionResult = onVoicePermissionResult,
             onOpenPrivacy = onOpenPrivacy,
             onClosePrivacy = onClosePrivacy,
             modifier = Modifier.weight(1f),
@@ -140,9 +177,25 @@ fun YakaAppRoot(
           onSelectDefaultKeyboard = onSelectDefaultKeyboard,
           onOpenTest = { onSelectTab(AppTab.TEST) },
           onOpenSettings = { onSelectTab(AppTab.SETTINGS) },
-          onSelectDefaultLanguage = onSelectDefaultLanguage,
+          onSelectDefaultInputMode = onSelectDefaultInputMode,
           onSelectThemeMode = onSelectThemeMode,
+          onSelectHeightPreset = onSelectHeightPreset,
           onToggleVibration = onToggleVibration,
+          onToggleKeypressEffects = onToggleKeypressEffects,
+          onToggleDoubleSpacePeriod = onToggleDoubleSpacePeriod,
+          onToggleSuggestionBar = onToggleSuggestionBar,
+          onToggleAutoCap = onToggleAutoCap,
+          onSelectLongPressMs = onSelectLongPressMs,
+          onSelectClipboardRetention = onSelectClipboardRetention,
+          onSaveShortcut = onSaveShortcut,
+          onDeleteShortcut = onDeleteShortcut,
+          onClearShortcuts = onClearShortcuts,
+          onSaveCurrentClipboard = onSaveCurrentClipboard,
+          onCopyClip = onCopyClip,
+          onTogglePinClip = onTogglePinClip,
+          onDeleteClip = onDeleteClip,
+          onClearClipboard = onClearClipboard,
+          onVoicePermissionResult = onVoicePermissionResult,
           onOpenPrivacy = onOpenPrivacy,
           onClosePrivacy = onClosePrivacy,
           modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -159,9 +212,25 @@ private fun AppTabContent(
   onSelectDefaultKeyboard: () -> Unit,
   onOpenTest: () -> Unit,
   onOpenSettings: () -> Unit,
-  onSelectDefaultLanguage: (KeyboardLanguage) -> Unit,
+  onSelectDefaultInputMode: (KeyboardInputMode) -> Unit,
   onSelectThemeMode: (ThemeMode) -> Unit,
+  onSelectHeightPreset: (KeyboardHeightPreset) -> Unit,
   onToggleVibration: (Boolean) -> Unit,
+  onToggleKeypressEffects: (Boolean) -> Unit,
+  onToggleDoubleSpacePeriod: (Boolean) -> Unit,
+  onToggleSuggestionBar: (Boolean) -> Unit,
+  onToggleAutoCap: (Boolean) -> Unit,
+  onSelectLongPressMs: (Int) -> Unit,
+  onSelectClipboardRetention: (Int) -> Unit,
+  onSaveShortcut: (String, String) -> Unit,
+  onDeleteShortcut: (String) -> Unit,
+  onClearShortcuts: () -> Unit,
+  onSaveCurrentClipboard: () -> Unit,
+  onCopyClip: (String) -> Unit,
+  onTogglePinClip: (String) -> Unit,
+  onDeleteClip: (String) -> Unit,
+  onClearClipboard: () -> Unit,
+  onVoicePermissionResult: () -> Unit,
   onOpenPrivacy: () -> Unit,
   onClosePrivacy: () -> Unit,
   modifier: Modifier = Modifier,
@@ -185,12 +254,38 @@ private fun AppTabContent(
           onPickKeyboard = onSelectDefaultKeyboard,
           modifier = modifier,
         )
+      AppTab.TOOLS ->
+        ToolsScreen(
+          shortcuts = state.shortcuts,
+          clipboardItems = state.clipboardItems,
+          clipboardFeedback = state.clipboardFeedback,
+          hasMicPermission = state.hasMicPermission,
+          hasSpeechService = state.hasSpeechService,
+          onSaveShortcut = onSaveShortcut,
+          onDeleteShortcut = onDeleteShortcut,
+          onSaveCurrentClipboard = onSaveCurrentClipboard,
+          onCopyClip = onCopyClip,
+          onTogglePinClip = onTogglePinClip,
+          onDeleteClip = onDeleteClip,
+          onClearClipboard = onClearClipboard,
+          onVoicePermissionResult = onVoicePermissionResult,
+          modifier = modifier,
+        )
       AppTab.SETTINGS ->
         SettingsScreen(
           settings = state.settings,
-          onSelectDefaultLanguage = onSelectDefaultLanguage,
+          onSelectDefaultInputMode = onSelectDefaultInputMode,
           onSelectThemeMode = onSelectThemeMode,
+          onSelectHeightPreset = onSelectHeightPreset,
           onToggleVibration = onToggleVibration,
+          onToggleKeypressEffects = onToggleKeypressEffects,
+          onToggleDoubleSpacePeriod = onToggleDoubleSpacePeriod,
+          onToggleSuggestionBar = onToggleSuggestionBar,
+          onToggleAutoCap = onToggleAutoCap,
+          onSelectLongPressMs = onSelectLongPressMs,
+          onSelectClipboardRetention = onSelectClipboardRetention,
+          onClearClipboard = onClearClipboard,
+          onClearShortcuts = onClearShortcuts,
           onOpenPrivacy = onOpenPrivacy,
           modifier = modifier,
         )

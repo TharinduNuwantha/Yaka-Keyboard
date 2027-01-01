@@ -25,6 +25,11 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.ime.ui.KeyboardRootView
 import com.example.settings.KeyboardSettingsRepository
+import com.example.tools.AppSearchManager
+import com.example.tools.ClipboardHistoryManager
+import com.example.tools.EmojiHistoryManager
+import com.example.tools.QuickTextManager
+import com.example.tools.VoiceTypingManager
 import com.example.ui.theme.YakaTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,8 +39,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Real Android InputMethodService for Yaka Keyboard (යකා Keyboard).
- * Hosts the lightweight Jetpack Compose keyboard UI with guarded Lifecycle, ViewModelStore,
- * SavedStateRegistry owners, selection tracking, theme syncing, and optional haptic feedback.
+ * Connects the 3 typing layouts (Sinhala Phonetic, Sinhala Wijesekara, English),
+ * Voice Typing, Emoji History, Calculator, Quick Text, explicit Smart Clipboard, and App Search.
  */
 class KeyboardInputMethodService :
   InputMethodService(), LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
@@ -55,10 +60,17 @@ class KeyboardInputMethodService :
     get() = savedStateRegistryController.savedStateRegistry
 
   private lateinit var settingsRepository: KeyboardSettingsRepository
+  private lateinit var quickTextManager: QuickTextManager
+  private lateinit var clipboardManager: ClipboardHistoryManager
+  private lateinit var emojiHistoryManager: EmojiHistoryManager
+  private lateinit var appSearchManager: AppSearchManager
+  private lateinit var voiceTypingManager: VoiceTypingManager
   private lateinit var controller: KeyboardController
+
   private var cachedVibrator: Vibrator? = null
   private var cachedHasVibrator: Boolean = false
   private var cachedVibrationEffect: VibrationEffect? = null
+  private var currentRetentionLimit: Int = 25
 
   override fun onCreate() {
     super.onCreate()
@@ -79,15 +91,37 @@ class KeyboardInputMethodService :
     }
 
     settingsRepository = KeyboardSettingsRepository(applicationContext)
+    quickTextManager = QuickTextManager(applicationContext)
+    clipboardManager = ClipboardHistoryManager(applicationContext)
+    emojiHistoryManager = EmojiHistoryManager(applicationContext)
+    appSearchManager = AppSearchManager(applicationContext)
+    voiceTypingManager = VoiceTypingManager(applicationContext)
+
     controller =
       KeyboardController(
         target = InputConnectionTarget { currentInputConnection },
         onSwitchIme = { switchToNextKeyboard() },
         onHideKeyboard = { requestHideSelf(0) },
+        onEmojiUsed = { emoji -> serviceScope.launch { emojiHistoryManager.recordUsed(emoji) } },
       )
 
     serviceScope.launch {
-      settingsRepository.settingsFlow.collect { settings -> controller.updateSettings(settings) }
+      settingsRepository.settingsFlow.collect { settings ->
+        currentRetentionLimit = settings.clipboardRetentionLimit
+        controller.updateSettings(settings)
+      }
+    }
+    serviceScope.launch {
+      quickTextManager.shortcutsFlow.collect { controller.updateShortcuts(it) }
+    }
+    serviceScope.launch {
+      clipboardManager.itemsFlow.collect { controller.updateClipboardItems(it) }
+    }
+    serviceScope.launch {
+      emojiHistoryManager.stateFlow.collect { controller.updateEmojiHistory(it) }
+    }
+    serviceScope.launch {
+      voiceTypingManager.state.collect { controller.updateVoiceState(it) }
     }
   }
 
@@ -113,6 +147,10 @@ class KeyboardInputMethodService :
               performKeyHaptic()
               controller.onCharacterKey(it)
             },
+            onWijesekaraKey = {
+              performKeyHaptic()
+              controller.onWijesekaraKey(it)
+            },
             onPunctuation = {
               performKeyHaptic()
               controller.onPunctuationKey(it)
@@ -120,6 +158,10 @@ class KeyboardInputMethodService :
             onShortcut = {
               performKeyHaptic()
               controller.onShortcutSnippet(it)
+            },
+            onExpandQuickText = {
+              performKeyHaptic()
+              controller.onExpandQuickText(it)
             },
             onSpace = {
               performKeyHaptic()
@@ -141,9 +183,13 @@ class KeyboardInputMethodService :
               performKeyHaptic()
               controller.onShiftLongPress()
             },
-            onToggleLanguage = {
+            onCycleInputMode = {
               performKeyHaptic()
-              controller.onToggleLanguage()
+              controller.onCycleInputMode()
+            },
+            onSelectInputMode = {
+              performKeyHaptic()
+              controller.onSelectInputMode(it)
             },
             onSelectSuggestion = {
               performKeyHaptic()
@@ -153,10 +199,67 @@ class KeyboardInputMethodService :
               performKeyHaptic()
               controller.onSetLayout(it)
             },
+            onSetPanel = { panel ->
+              performKeyHaptic()
+              controller.onSetPanel(panel)
+              if (panel == KeyboardPanel.APP_SEARCH) {
+                serviceScope.launch {
+                  val apps = appSearchManager.loadLaunchableApps()
+                  controller.updateLaunchableApps(apps)
+                }
+              }
+            },
+            onCalculatorKey = {
+              performKeyHaptic()
+              controller.onCalculatorKey(it)
+            },
+            onInsertCalculatorResult = {
+              performKeyHaptic()
+              controller.onInsertCalculatorResult()
+            },
+            onSaveCurrentClipboard = {
+              serviceScope.launch {
+                val saved = clipboardManager.saveCurrentClipboard(currentRetentionLimit)
+                controller.setClipboardStatusMessage(
+                  if (saved) "Saved copied text locally." else "No non-sensitive copied text found."
+                )
+              }
+            },
+            onPasteClipboardItem = {
+              performKeyHaptic()
+              controller.onInsertPlainText(it.text)
+            },
+            onPinClipboardItem = {
+              serviceScope.launch { clipboardManager.togglePin(it.id) }
+            },
+            onDeleteClipboardItem = {
+              serviceScope.launch { clipboardManager.delete(it.id) }
+            },
+            onClipboardSearchChange = { controller.updateClipboardSearch(it) },
             onSelectEmojiCategory = { controller.onSelectEmojiCategory(it) },
+            onEmojiSearchChange = { controller.updateEmojiSearch(it) },
             onEmojiSelected = {
               performKeyHaptic()
               controller.onEmojiSelected(it)
+            },
+            onToggleEmojiFavorite = { emoji ->
+              performKeyHaptic()
+              serviceScope.launch { emojiHistoryManager.toggleFavorite(emoji) }
+            },
+            onAppSearchChange = { controller.updateAppSearch(it) },
+            onLaunchApp = { pkg ->
+              if (appSearchManager.launchApp(pkg)) {
+                controller.onSetPanel(KeyboardPanel.NONE)
+              }
+            },
+            onVoiceStart = { locale -> voiceTypingManager.startListening(locale) },
+            onVoiceStop = { voiceTypingManager.stopListening() },
+            onVoiceCancel = { voiceTypingManager.cancel() },
+            onVoiceSetLocale = { locale -> voiceTypingManager.setLocale(locale) },
+            onVoiceInsert = { text ->
+              performKeyHaptic()
+              controller.onInsertPlainText(text, closePanel = true)
+              voiceTypingManager.clearRecognized()
             },
             onSwitchIme = {
               performKeyHaptic()
@@ -164,6 +267,7 @@ class KeyboardInputMethodService :
             },
             onHideKeyboard = {
               performKeyHaptic()
+              voiceTypingManager.cancel()
               controller.onDismissKeyboard()
             },
           )
@@ -178,6 +282,7 @@ class KeyboardInputMethodService :
   }
 
   override fun onWindowHidden() {
+    voiceTypingManager.cancel()
     moveLifecycleTo(Lifecycle.State.CREATED)
     super.onWindowHidden()
   }
@@ -215,6 +320,7 @@ class KeyboardInputMethodService :
   }
 
   override fun onFinishInput() {
+    voiceTypingManager.cancel()
     controller.onFinishInput()
     super.onFinishInput()
   }
@@ -222,6 +328,7 @@ class KeyboardInputMethodService :
   override fun onEvaluateFullscreenMode(): Boolean = false
 
   override fun onDestroy() {
+    voiceTypingManager.release()
     controller.onFinishInput()
     serviceScope.cancel()
     moveLifecycleTo(Lifecycle.State.DESTROYED)

@@ -30,10 +30,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardReturn
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.ElectricBolt
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.KeyboardHide
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -52,6 +58,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -67,18 +74,16 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ime.EnterAction
 import com.example.ime.InputFieldMode
+import com.example.ime.KeyboardPanel
 import com.example.ime.KeyboardUiState
-import com.example.settings.KeyboardLanguage
+import com.example.settings.KeyboardInputMode
+import com.example.tools.TextShortcut
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Draws a crisp, zero-allocation physical keycap base lip underneath the face surface so keys
- * feel tactile and commercial without GPU blur shadows or typing lag.
- */
 private fun Modifier.tactileKeyCap(
   faceColor: Color,
   lipColor: Color,
@@ -94,29 +99,24 @@ private fun Modifier.tactileKeyCap(
     val corner = CornerRadius(radiusPx, radiusPx)
     val faceHeight = (size.height - lipPx).coerceAtLeast(1f)
 
-    // Physical keycap bottom lip / shadow base
     drawRoundRect(
       color = lipColor,
       topLeft = Offset(0f, lipPx),
       size = Size(size.width, faceHeight),
       cornerRadius = corner,
     )
-
-    // Keycap top face that physically depresses on tap
     drawRoundRect(
       color = faceColor,
       topLeft = Offset(0f, pressPx),
       size = Size(size.width, faceHeight),
       cornerRadius = corner,
     )
-
-    // Subtle crisp edge hairline
     drawRoundRect(
       color = borderColor,
       topLeft = Offset(0f, pressPx),
       size = Size(size.width, faceHeight),
       cornerRadius = corner,
-      style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.75.dp.toPx()),
+      style = Stroke(width = 0.75.dp.toPx()),
     )
   }
 
@@ -139,6 +139,7 @@ fun KeyCap(
   subtitle: String? = null,
   showHomingBar: Boolean = false,
   homingBarColor: Color = YakaThemeTokens.palette.accent,
+  animateEffects: Boolean = true,
   testTag: String? = null,
   accessibilityLabel: String = label,
 ) {
@@ -146,13 +147,13 @@ fun KeyCap(
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.965f else 1f,
+    targetValue = if (isPressed && animateEffects) 0.965f else 1f,
     animationSpec = spring(stiffness = 1200f),
     label = "key_scale",
   )
   val lipDepth = 2.dp
   val pressOffset by animateDpAsState(
-    targetValue = if (isPressed) lipDepth else 0.dp,
+    targetValue = if (isPressed && animateEffects) lipDepth else 0.dp,
     animationSpec = spring(stiffness = 1400f),
     label = "key_press_offset",
   )
@@ -194,7 +195,7 @@ fun KeyCap(
         text = label,
         color = textColor,
         fontSize = fontSize,
-        lineHeight = (fontSize.value + 5f).sp,
+        lineHeight = (fontSize.value + 6f).sp,
         fontWeight = fontWeight,
         fontFamily = SinhalaSafeFamily,
         maxLines = 1,
@@ -215,8 +216,10 @@ fun KeyCap(
         text = subtitle,
         color = palette.textTertiary,
         fontSize = 9.sp,
+        lineHeight = 11.sp,
         fontWeight = FontWeight.Medium,
-        modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp + pressOffset, end = 5.dp),
+        fontFamily = SinhalaSafeFamily,
+        modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp + pressOffset, end = 4.dp),
       )
     }
   }
@@ -240,19 +243,20 @@ fun IconKeyCap(
   iconSize: Dp = 21.dp,
   showActiveDot: Boolean = false,
   activeDotColor: Color = YakaThemeTokens.palette.onAccent,
+  animateEffects: Boolean = true,
   testTag: String? = null,
 ) {
   val palette = YakaThemeTokens.palette
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.96f else 1f,
+    targetValue = if (isPressed && animateEffects) 0.96f else 1f,
     animationSpec = spring(stiffness = 1200f),
     label = "icon_key_scale",
   )
   val lipDepth = 2.dp
   val pressOffset by animateDpAsState(
-    targetValue = if (isPressed) lipDepth else 0.dp,
+    targetValue = if (isPressed && animateEffects) lipDepth else 0.dp,
     animationSpec = spring(stiffness = 1400f),
     label = "icon_press_offset",
   )
@@ -309,7 +313,6 @@ fun IconKeyCap(
   }
 }
 
-/** Backspace key cap supporting both single tap and smooth press-and-hold repeat deletion. */
 @Composable
 fun RepeatableIconKeyCap(
   icon: ImageVector,
@@ -318,19 +321,21 @@ fun RepeatableIconKeyCap(
   modifier: Modifier = Modifier,
   height: Dp = 50.dp,
   cornerRadius: Dp = 9.dp,
+  longPressDelayMs: Long = 380L,
+  animateEffects: Boolean = true,
   testTag: String? = null,
 ) {
   val palette = YakaThemeTokens.palette
   val latestTrigger by rememberUpdatedState(onTrigger)
   var isPressed by remember { mutableStateOf(false) }
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.955f else 1f,
+    targetValue = if (isPressed && animateEffects) 0.955f else 1f,
     animationSpec = spring(stiffness = 1200f),
     label = "repeat_key_scale",
   )
   val lipDepth = 2.dp
   val pressOffset by animateDpAsState(
-    targetValue = if (isPressed) lipDepth else 0.dp,
+    targetValue = if (isPressed && animateEffects) lipDepth else 0.dp,
     animationSpec = spring(stiffness = 1400f),
     label = "repeat_press_offset",
   )
@@ -355,7 +360,7 @@ fun RepeatableIconKeyCap(
         )
         .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
         .semantics { this.contentDescription = contentDescription }
-        .pointerInput(Unit) {
+        .pointerInput(longPressDelayMs) {
           detectTapGestures(
             onPress = {
               isPressed = true
@@ -363,7 +368,7 @@ fun RepeatableIconKeyCap(
               try {
                 coroutineScope {
                   val repeatJob = launch {
-                    delay(380L)
+                    delay(longPressDelayMs.coerceIn(200L, 700L))
                     while (true) {
                       latestTrigger()
                       delay(58L)
@@ -395,6 +400,7 @@ fun EnterKeyCap(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   height: Dp = 50.dp,
+  animateEffects: Boolean = true,
 ) {
   val palette = YakaThemeTokens.palette
   val icon =
@@ -419,6 +425,7 @@ fun EnterKeyCap(
     borderColor = palette.accent,
     height = height,
     iconSize = 22.dp,
+    animateEffects = animateEffects,
     testTag = "key_enter",
   )
 }
@@ -427,7 +434,10 @@ fun EnterKeyCap(
 fun SuggestionStrip(
   state: KeyboardUiState,
   onSelectSuggestion: (String) -> Unit,
-  onToggleLanguage: () -> Unit,
+  onExpandQuickText: (TextShortcut) -> Unit,
+  onCycleInputMode: () -> Unit,
+  onOpenPanel: (KeyboardPanel) -> Unit,
+  onOpenEmoji: () -> Unit,
   onShortcut: (String) -> Unit,
   onHideKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
@@ -436,11 +446,10 @@ fun SuggestionStrip(
   val canToggleLang = !state.isSecureField && !state.isNumericPad
 
   Column(modifier = modifier.fillMaxWidth().background(palette.keyStripBg)) {
-    // Crisp hairline separating host app content from keyboard
     Box(modifier = Modifier.fillMaxWidth().height(0.75.dp).background(palette.keyDivider))
 
     Row(
-      modifier = Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 8.dp),
+      modifier = Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Box(
@@ -465,7 +474,7 @@ fun SuggestionStrip(
                   if (state.fieldMode == InputFieldMode.NUMBER_PASSWORD) {
                     "Secure PIN • No logging"
                   } else {
-                    "Password • Transliteration off"
+                    "Password • Tools disabled"
                   },
                 color = palette.textSecondary,
                 fontSize = 12.sp,
@@ -475,13 +484,72 @@ fun SuggestionStrip(
               )
             }
           }
+          state.showSuggestionBar && state.shortcutSuggestions.isNotEmpty() -> {
+            Row(
+              modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              state.shortcutSuggestions.forEach { shortcut ->
+                Row(
+                  modifier =
+                    Modifier.minimumInteractiveComponentSize()
+                      .height(36.dp)
+                      .clip(RoundedCornerShape(10.dp))
+                      .background(palette.accentContainer)
+                      .border(1.dp, palette.accent.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                      .clickable { onExpandQuickText(shortcut) }
+                      .padding(horizontal = 10.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Rounded.ElectricBolt,
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(13.dp),
+                  )
+                  Text(
+                    text = shortcut.expansion,
+                    color = palette.onAccentContainer,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = SinhalaSafeFamily,
+                    maxLines = 1,
+                  )
+                }
+              }
+              state.suggestions.take(2).forEachIndexed { index, candidate ->
+                Box(
+                  modifier =
+                    Modifier.minimumInteractiveComponentSize()
+                      .height(36.dp)
+                      .clip(RoundedCornerShape(10.dp))
+                      .testTag("suggestion_chip_$index")
+                      .clickable { onSelectSuggestion(candidate) }
+                      .padding(horizontal = 10.dp),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Text(
+                    text = candidate,
+                    color = palette.textPrimary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontFamily = SinhalaSafeFamily,
+                    maxLines = 1,
+                  )
+                }
+              }
+            }
+          }
           state.fieldMode == InputFieldMode.EMAIL -> {
             ShortcutChipRow(items = KeyboardData.emailShortcuts, onSelect = onShortcut)
           }
           state.fieldMode == InputFieldMode.URL -> {
             ShortcutChipRow(items = KeyboardData.urlShortcuts, onSelect = onShortcut)
           }
-          state.composingRaw.isNotEmpty() && state.suggestions.isNotEmpty() -> {
+          state.showSuggestionBar && state.composingRaw.isNotEmpty() && state.suggestions.isNotEmpty() -> {
             Row(
               modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
               verticalAlignment = Alignment.CenterVertically,
@@ -490,10 +558,7 @@ fun SuggestionStrip(
                 val isPrimary = index == 0
                 if (index > 1) {
                   Box(
-                    modifier =
-                      Modifier.width(1.dp)
-                        .height(18.dp)
-                        .background(palette.keyDivider)
+                    modifier = Modifier.width(1.dp).height(18.dp).background(palette.keyDivider)
                   )
                 }
                 Box(
@@ -529,33 +594,46 @@ fun SuggestionStrip(
             }
           }
           else -> {
+            // Clean, uncrowded expandable keyboard toolbar
             Row(
+              modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              modifier = Modifier.padding(horizontal = 6.dp),
+              horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-              Box(
-                modifier =
-                  Modifier.size(7.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(
-                      if (state.isTransliterationActive) palette.accent else palette.textTertiary
-                    )
+              ToolbarIconButton(
+                icon = Icons.Rounded.GridView,
+                contentDescription = "Open tools",
+                active = state.activePanel == KeyboardPanel.TOOLS_DRAWER,
+                onClick = { onOpenPanel(KeyboardPanel.TOOLS_DRAWER) },
+                testTag = "toolbar_tools",
               )
-              Text(
-                text =
-                  if (state.isTransliterationActive) {
-                    "යකා • සිංහල"
-                  } else {
-                    "Yaka • English"
-                  },
-                color = palette.textSecondary,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = SinhalaSafeFamily,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+              ToolbarIconButton(
+                icon = Icons.Rounded.Mic,
+                contentDescription = "Voice typing",
+                active = state.activePanel == KeyboardPanel.VOICE,
+                onClick = { onOpenPanel(KeyboardPanel.VOICE) },
+                testTag = "toolbar_voice",
+              )
+              ToolbarIconButton(
+                icon = Icons.Rounded.SentimentSatisfiedAlt,
+                contentDescription = stringResource(R.string.cd_emoji),
+                active = false,
+                onClick = onOpenEmoji,
+                testTag = "toolbar_emoji",
+              )
+              ToolbarIconButton(
+                icon = Icons.Rounded.ContentPaste,
+                contentDescription = "Clipboard",
+                active = state.activePanel == KeyboardPanel.CLIPBOARD,
+                onClick = { onOpenPanel(KeyboardPanel.CLIPBOARD) },
+                testTag = "toolbar_clipboard",
+              )
+              ToolbarIconButton(
+                icon = Icons.Rounded.Calculate,
+                contentDescription = "Calculator",
+                active = state.activePanel == KeyboardPanel.CALCULATOR,
+                onClick = { onOpenPanel(KeyboardPanel.CALCULATOR) },
+                testTag = "toolbar_calculator",
               )
             }
           }
@@ -563,15 +641,15 @@ fun SuggestionStrip(
       }
 
       if (canToggleLang) {
-        Spacer(modifier = Modifier.width(6.dp))
-        LanguageTogglePill(language = state.language, onClick = onToggleLanguage)
+        Spacer(modifier = Modifier.width(4.dp))
+        InputModeCyclePill(inputMode = state.inputMode, onClick = onCycleInputMode)
       }
 
       if (state.composingRaw.isEmpty()) {
         Box(
           modifier =
             Modifier.minimumInteractiveComponentSize()
-              .size(36.dp)
+              .size(34.dp)
               .clip(RoundedCornerShape(10.dp))
               .testTag("key_hide_keyboard")
               .clickable(onClick = onHideKeyboard),
@@ -587,8 +665,35 @@ fun SuggestionStrip(
       }
     }
 
-    // Subtle bottom strip divider
     Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(palette.keyDivider.copy(alpha = 0.65f)))
+  }
+}
+
+@Composable
+private fun ToolbarIconButton(
+  icon: ImageVector,
+  contentDescription: String,
+  active: Boolean,
+  onClick: () -> Unit,
+  testTag: String,
+) {
+  val palette = YakaThemeTokens.palette
+  Box(
+    modifier =
+      Modifier.minimumInteractiveComponentSize()
+        .size(36.dp)
+        .clip(RoundedCornerShape(9.dp))
+        .background(if (active) palette.accentContainer else Color.Transparent)
+        .testTag(testTag)
+        .clickable(onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = contentDescription,
+      tint = if (active) palette.accent else palette.textSecondary,
+      modifier = Modifier.size(19.dp),
+    )
   }
 }
 
@@ -624,66 +729,38 @@ private fun ShortcutChipRow(items: List<String>, onSelect: (String) -> Unit) {
   }
 }
 
+/** Compact pill cycling cleanly between Sinhala Phonetic (සිං), Wijesekara (විජේ), and English (EN). */
 @Composable
-fun LanguageTogglePill(language: KeyboardLanguage, onClick: () -> Unit) {
+fun InputModeCyclePill(inputMode: KeyboardInputMode, onClick: () -> Unit) {
   val palette = YakaThemeTokens.palette
   val cd = stringResource(R.string.cd_language_switch)
-  val isSinhala = language == KeyboardLanguage.SINHALA
+  val isSinhala = inputMode != KeyboardInputMode.ENGLISH
 
-  val sinhalaBg by animateColorAsState(
-    targetValue = if (isSinhala) palette.accent else Color.Transparent,
-    label = "lang_si_bg",
-  )
-  val englishBg by animateColorAsState(
-    targetValue = if (!isSinhala) palette.accent else Color.Transparent,
-    label = "lang_en_bg",
-  )
-
-  Row(
+  Box(
     modifier =
       Modifier.minimumInteractiveComponentSize()
         .height(34.dp)
         .clip(RoundedCornerShape(17.dp))
-        .background(palette.keyCapNormal)
-        .border(1.dp, palette.keyCapBorder, RoundedCornerShape(17.dp))
+        .background(if (isSinhala) palette.accent else palette.keyCapNormal)
+        .border(
+          width = 1.dp,
+          color = if (isSinhala) palette.accent else palette.keyCapBorder,
+          shape = RoundedCornerShape(17.dp),
+        )
         .semantics { contentDescription = cd }
         .testTag("key_language_toggle")
         .clickable(onClick = onClick)
-        .padding(3.dp),
-    verticalAlignment = Alignment.CenterVertically,
+        .padding(horizontal = 12.dp),
+    contentAlignment = Alignment.Center,
   ) {
-    Box(
-      modifier =
-        Modifier.fillMaxHeight()
-          .clip(RoundedCornerShape(14.dp))
-          .background(sinhalaBg)
-          .padding(horizontal = 10.dp),
-      contentAlignment = Alignment.Center,
-    ) {
-      Text(
-        text = "සිං",
-        color = if (isSinhala) palette.onAccent else palette.textSecondary,
-        fontSize = 12.sp,
-        lineHeight = 17.sp,
-        fontWeight = FontWeight.Bold,
-        fontFamily = SinhalaSafeFamily,
-      )
-    }
-    Box(
-      modifier =
-        Modifier.fillMaxHeight()
-          .clip(RoundedCornerShape(14.dp))
-          .background(englishBg)
-          .padding(horizontal = 9.dp),
-      contentAlignment = Alignment.Center,
-    ) {
-      Text(
-        text = "EN",
-        color = if (!isSinhala) palette.onAccent else palette.textSecondary,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        fontWeight = FontWeight.Bold,
-      )
-    }
+    Text(
+      text = inputMode.shortLabel,
+      color = if (isSinhala) palette.onAccent else palette.textPrimary,
+      fontSize = 12.sp,
+      lineHeight = 17.sp,
+      fontWeight = FontWeight.Bold,
+      fontFamily = SinhalaSafeFamily,
+      maxLines = 1,
+    )
   }
 }

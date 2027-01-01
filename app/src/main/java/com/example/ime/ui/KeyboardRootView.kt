@@ -1,8 +1,11 @@
 package com.example.ime.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
@@ -42,9 +46,14 @@ import com.example.R
 import com.example.ime.EnterAction
 import com.example.ime.InputFieldMode
 import com.example.ime.KeyboardLayout
+import com.example.ime.KeyboardPanel
 import com.example.ime.KeyboardUiState
 import com.example.ime.ShiftState
-import com.example.settings.KeyboardLanguage
+import com.example.ime.WijesekaraKey
+import com.example.ime.WijesekaraLayout
+import com.example.settings.KeyboardInputMode
+import com.example.tools.ClipboardItem
+import com.example.tools.TextShortcut
 import com.example.ui.theme.SinhalaSafeFamily
 import com.example.ui.theme.YakaThemeTokens
 
@@ -52,18 +61,38 @@ import com.example.ui.theme.YakaThemeTokens
 fun KeyboardRootView(
   state: KeyboardUiState,
   onCharacter: (String) -> Unit,
+  onWijesekaraKey: (WijesekaraKey) -> Unit,
   onPunctuation: (String) -> Unit,
   onShortcut: (String) -> Unit,
+  onExpandQuickText: (TextShortcut) -> Unit,
   onSpace: () -> Unit,
   onBackspace: () -> Unit,
   onEnter: () -> Unit,
   onShiftTap: () -> Unit,
   onShiftLongPress: () -> Unit,
-  onToggleLanguage: () -> Unit,
+  onCycleInputMode: () -> Unit,
+  onSelectInputMode: (KeyboardInputMode) -> Unit,
   onSelectSuggestion: (String) -> Unit,
   onSetLayout: (KeyboardLayout) -> Unit,
+  onSetPanel: (KeyboardPanel) -> Unit,
+  onCalculatorKey: (String) -> Unit,
+  onInsertCalculatorResult: () -> Unit,
+  onSaveCurrentClipboard: () -> Unit,
+  onPasteClipboardItem: (ClipboardItem) -> Unit,
+  onPinClipboardItem: (ClipboardItem) -> Unit,
+  onDeleteClipboardItem: (ClipboardItem) -> Unit,
+  onClipboardSearchChange: (String) -> Unit,
   onSelectEmojiCategory: (Int) -> Unit,
+  onEmojiSearchChange: (String) -> Unit,
   onEmojiSelected: (String) -> Unit,
+  onToggleEmojiFavorite: (String) -> Unit,
+  onAppSearchChange: (String) -> Unit,
+  onLaunchApp: (String) -> Unit,
+  onVoiceStart: (String) -> Unit,
+  onVoiceStop: () -> Unit,
+  onVoiceCancel: () -> Unit,
+  onVoiceSetLocale: (String) -> Unit,
+  onVoiceInsert: (String) -> Unit,
   onSwitchIme: () -> Unit,
   onHideKeyboard: () -> Unit,
   modifier: Modifier = Modifier,
@@ -74,13 +103,14 @@ fun KeyboardRootView(
     modifier = modifier.fillMaxWidth().background(palette.keySurfaceBg).navigationBarsPadding(),
     contentAlignment = Alignment.BottomCenter,
   ) {
-    val keyHeight: Dp =
+    val baseHeight =
       when {
-        maxWidth < 340.dp -> 46.dp
-        maxWidth >= 600.dp -> 52.dp
-        else -> 50.dp
+        maxWidth < 340.dp -> 46
+        maxWidth >= 600.dp -> 52
+        else -> 50
       }
-    val rowGap: Dp = if (maxWidth < 340.dp) 6.dp else 8.dp
+    val keyHeight: Dp = (baseHeight + state.heightPreset.heightOffsetDp).coerceIn(42, 60).dp
+    val rowGap: Dp = if (maxWidth < 340.dp) 6.dp else 7.dp
     val keyGap: Dp = if (maxWidth < 340.dp) 4.dp else 5.dp
 
     Column(modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp)) {
@@ -89,7 +119,10 @@ fun KeyboardRootView(
           SuggestionStrip(
             state = state,
             onSelectSuggestion = onSelectSuggestion,
-            onToggleLanguage = onToggleLanguage,
+            onExpandQuickText = onExpandQuickText,
+            onCycleInputMode = onCycleInputMode,
+            onOpenPanel = onSetPanel,
+            onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
             onShortcut = onShortcut,
             onHideKeyboard = onHideKeyboard,
           )
@@ -100,6 +133,8 @@ fun KeyboardRootView(
           isPhone = state.fieldMode == InputFieldMode.PHONE,
           isPin = state.fieldMode == InputFieldMode.NUMBER_PASSWORD,
           enterAction = state.enterAction,
+          animateEffects = state.keypressEffectsEnabled,
+          longPressDelayMs = state.longPressDurationMs.toLong(),
           onCharacter = onCharacter,
           onBackspace = onBackspace,
           onEnter = onEnter,
@@ -108,78 +143,310 @@ fun KeyboardRootView(
         SuggestionStrip(
           state = state,
           onSelectSuggestion = onSelectSuggestion,
-          onToggleLanguage = onToggleLanguage,
+          onExpandQuickText = onExpandQuickText,
+          onCycleInputMode = onCycleInputMode,
+          onOpenPanel = onSetPanel,
+          onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
           onShortcut = onShortcut,
           onHideKeyboard = onHideKeyboard,
         )
 
-        when (state.layout) {
-          KeyboardLayout.LETTERS ->
-            LettersLayout(
+        when (state.activePanel) {
+          KeyboardPanel.TOOLS_DRAWER ->
+            ToolsDrawerPanel(
               state = state,
-              keyHeight = keyHeight,
-              rowGap = rowGap,
-              keyGap = keyGap,
-              onCharacter = onCharacter,
-              onPunctuation = onPunctuation,
-              onSpace = onSpace,
-              onBackspace = onBackspace,
-              onEnter = onEnter,
-              onShiftTap = onShiftTap,
-              onShiftLongPress = onShiftLongPress,
-              onOpenSymbols = { onSetLayout(KeyboardLayout.SYMBOLS_1) },
+              onSelectInputMode = onSelectInputMode,
+              onOpenPanel = onSetPanel,
               onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
-              onSwitchIme = onSwitchIme,
+              onClose = { onSetPanel(KeyboardPanel.NONE) },
             )
-          KeyboardLayout.SYMBOLS_1 ->
-            SymbolsLayout(
+          KeyboardPanel.CALCULATOR ->
+            CalculatorPanel(
               state = state,
-              keyHeight = keyHeight,
-              rowGap = rowGap,
-              keyGap = keyGap,
-              row1 = KeyboardData.symbols1Row1,
-              row2 = KeyboardData.symbols1Row2,
-              row3 = KeyboardData.symbols1Row3,
-              altToggleLabel = "=\\<",
-              onAltToggle = { onSetLayout(KeyboardLayout.SYMBOLS_2) },
-              onOpenLetters = { onSetLayout(KeyboardLayout.LETTERS) },
-              onCharacter = onCharacter,
-              onPunctuation = onPunctuation,
-              onSpace = onSpace,
-              onBackspace = onBackspace,
-              onEnter = onEnter,
-              onSwitchIme = onSwitchIme,
+              onKey = onCalculatorKey,
+              onInsertResult = onInsertCalculatorResult,
+              onClose = { onSetPanel(KeyboardPanel.NONE) },
             )
-          KeyboardLayout.SYMBOLS_2 ->
-            SymbolsLayout(
+          KeyboardPanel.QUICK_TEXT ->
+            QuickTextPanel(
+              shortcuts = state.allShortcuts,
+              onExpand = onExpandQuickText,
+              onClose = { onSetPanel(KeyboardPanel.NONE) },
+            )
+          KeyboardPanel.CLIPBOARD ->
+            ClipboardPanel(
+              items = state.clipboardItems,
+              searchQuery = state.clipboardSearchQuery,
+              statusMessage = state.clipboardStatusMessage,
+              onSearchChange = onClipboardSearchChange,
+              onSaveCurrent = onSaveCurrentClipboard,
+              onPaste = onPasteClipboardItem,
+              onTogglePin = onPinClipboardItem,
+              onDelete = onDeleteClipboardItem,
+              onClose = { onSetPanel(KeyboardPanel.NONE) },
+            )
+          KeyboardPanel.APP_SEARCH ->
+            AppSearchPanel(
               state = state,
-              keyHeight = keyHeight,
-              rowGap = rowGap,
-              keyGap = keyGap,
-              row1 = KeyboardData.symbols2Row1,
-              row2 = KeyboardData.symbols2Row2,
-              row3 = KeyboardData.symbols2Row3,
-              altToggleLabel = "?123",
-              onAltToggle = { onSetLayout(KeyboardLayout.SYMBOLS_1) },
-              onOpenLetters = { onSetLayout(KeyboardLayout.LETTERS) },
-              onCharacter = onCharacter,
-              onPunctuation = onPunctuation,
-              onSpace = onSpace,
-              onBackspace = onBackspace,
-              onEnter = onEnter,
-              onSwitchIme = onSwitchIme,
+              onQueryChange = onAppSearchChange,
+              onLaunchApp = onLaunchApp,
+              onClose = { onSetPanel(KeyboardPanel.NONE) },
             )
-          KeyboardLayout.EMOJI ->
-            EmojiPickerLayout(
+          KeyboardPanel.VOICE ->
+            VoiceTypingPanel(
               state = state,
-              onSelectCategory = onSelectEmojiCategory,
-              onEmojiSelected = onEmojiSelected,
-              onBackToLetters = { onSetLayout(KeyboardLayout.LETTERS) },
-              onBackspace = onBackspace,
+              onStart = onVoiceStart,
+              onStop = onVoiceStop,
+              onCancel = onVoiceCancel,
+              onSetLocale = onVoiceSetLocale,
+              onInsert = onVoiceInsert,
+              onClose = { onSetPanel(KeyboardPanel.NONE) },
             )
+          KeyboardPanel.NONE ->
+            when (state.layout) {
+              KeyboardLayout.LETTERS ->
+                if (state.isWijesekaraActive) {
+                  WijesekaraLettersLayout(
+                    state = state,
+                    keyHeight = keyHeight,
+                    rowGap = rowGap,
+                    keyGap = keyGap,
+                    onWijesekaraKey = onWijesekaraKey,
+                    onPunctuation = onPunctuation,
+                    onSpace = onSpace,
+                    onBackspace = onBackspace,
+                    onEnter = onEnter,
+                    onShiftTap = onShiftTap,
+                    onShiftLongPress = onShiftLongPress,
+                    onOpenSymbols = { onSetLayout(KeyboardLayout.SYMBOLS_1) },
+                    onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
+                    onSwitchIme = onSwitchIme,
+                  )
+                } else {
+                  LettersLayout(
+                    state = state,
+                    keyHeight = keyHeight,
+                    rowGap = rowGap,
+                    keyGap = keyGap,
+                    onCharacter = onCharacter,
+                    onPunctuation = onPunctuation,
+                    onSpace = onSpace,
+                    onBackspace = onBackspace,
+                    onEnter = onEnter,
+                    onShiftTap = onShiftTap,
+                    onShiftLongPress = onShiftLongPress,
+                    onOpenSymbols = { onSetLayout(KeyboardLayout.SYMBOLS_1) },
+                    onOpenEmoji = { onSetLayout(KeyboardLayout.EMOJI) },
+                    onSwitchIme = onSwitchIme,
+                  )
+                }
+              KeyboardLayout.SYMBOLS_1 ->
+                SymbolsLayout(
+                  state = state,
+                  keyHeight = keyHeight,
+                  rowGap = rowGap,
+                  keyGap = keyGap,
+                  row1 = KeyboardData.symbols1Row1,
+                  row2 = KeyboardData.symbols1Row2,
+                  row3 = KeyboardData.symbols1Row3,
+                  altToggleLabel = "=\\<",
+                  onAltToggle = { onSetLayout(KeyboardLayout.SYMBOLS_2) },
+                  onOpenLetters = { onSetLayout(KeyboardLayout.LETTERS) },
+                  onCharacter = onCharacter,
+                  onPunctuation = onPunctuation,
+                  onSpace = onSpace,
+                  onBackspace = onBackspace,
+                  onEnter = onEnter,
+                  onSwitchIme = onSwitchIme,
+                )
+              KeyboardLayout.SYMBOLS_2 ->
+                SymbolsLayout(
+                  state = state,
+                  keyHeight = keyHeight,
+                  rowGap = rowGap,
+                  keyGap = keyGap,
+                  row1 = KeyboardData.symbols2Row1,
+                  row2 = KeyboardData.symbols2Row2,
+                  row3 = KeyboardData.symbols2Row3,
+                  altToggleLabel = "?123",
+                  onAltToggle = { onSetLayout(KeyboardLayout.SYMBOLS_1) },
+                  onOpenLetters = { onSetLayout(KeyboardLayout.LETTERS) },
+                  onCharacter = onCharacter,
+                  onPunctuation = onPunctuation,
+                  onSpace = onSpace,
+                  onBackspace = onBackspace,
+                  onEnter = onEnter,
+                  onSwitchIme = onSwitchIme,
+                )
+              KeyboardLayout.EMOJI ->
+                EmojiPickerLayout(
+                  state = state,
+                  onSelectCategory = onSelectEmojiCategory,
+                  onSearchChange = onEmojiSearchChange,
+                  onEmojiSelected = onEmojiSelected,
+                  onToggleFavorite = onToggleEmojiFavorite,
+                  onBackToLetters = { onSetLayout(KeyboardLayout.LETTERS) },
+                  onBackspace = onBackspace,
+                )
+            }
         }
       }
     }
+  }
+}
+
+@Composable
+private fun WijesekaraLettersLayout(
+  state: KeyboardUiState,
+  keyHeight: Dp,
+  rowGap: Dp,
+  keyGap: Dp,
+  onWijesekaraKey: (WijesekaraKey) -> Unit,
+  onPunctuation: (String) -> Unit,
+  onSpace: () -> Unit,
+  onBackspace: () -> Unit,
+  onEnter: () -> Unit,
+  onShiftTap: () -> Unit,
+  onShiftLongPress: () -> Unit,
+  onOpenSymbols: () -> Unit,
+  onOpenEmoji: () -> Unit,
+  onSwitchIme: () -> Unit,
+) {
+  val palette = YakaThemeTokens.palette
+  val isShifted = state.isUppercase
+  val compactHeight = (keyHeight - 5.dp).coerceAtLeast(38.dp)
+
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 5.dp, bottom = 9.dp),
+    verticalArrangement = Arrangement.spacedBy(rowGap - 1.dp),
+  ) {
+    // Extra Wijesekara vowel/conjunct quick bar
+    Row(
+      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      WijesekaraLayout.quickBar.forEach { wKey ->
+        Box(
+          modifier =
+            Modifier.clip(RoundedCornerShape(8.dp))
+              .background(palette.keyCapFunction)
+              .border(0.75.dp, palette.keyCapBorder, RoundedCornerShape(8.dp))
+              .clickable { onWijesekaraKey(wKey) }
+              .padding(horizontal = 10.dp, vertical = 5.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = wKey.label(isShifted),
+            color = palette.onAccentContainer,
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
+            fontFamily = SinhalaSafeFamily,
+            fontWeight = FontWeight.Medium,
+          )
+        }
+      }
+    }
+
+    // Row 1
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
+      WijesekaraLayout.row1.forEach { wKey ->
+        KeyCap(
+          label = wKey.label(isShifted),
+          subtitle = wKey.secondaryLabel(isShifted),
+          onClick = { onWijesekaraKey(wKey) },
+          modifier = Modifier.weight(1f),
+          height = compactHeight,
+          fontSize = 17.sp,
+          animateEffects = state.keypressEffectsEnabled,
+          testTag = "wkey_${wKey.id}",
+        )
+      }
+    }
+
+    // Row 2
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
+      WijesekaraLayout.row2.forEach { wKey ->
+        KeyCap(
+          label = wKey.label(isShifted),
+          subtitle = wKey.secondaryLabel(isShifted),
+          onClick = { onWijesekaraKey(wKey) },
+          modifier = Modifier.weight(1f),
+          height = compactHeight,
+          fontSize = 17.sp,
+          animateEffects = state.keypressEffectsEnabled,
+          testTag = "wkey_${wKey.id}",
+        )
+      }
+    }
+
+    // Row 3: Shift + 8 Wijesekara keys (incl. ල & ග unshifted) + Backspace
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
+      val shiftBg =
+        when (state.shiftState) {
+          ShiftState.OFF -> palette.keyCapFunction
+          ShiftState.SHIFTED -> palette.accentContainer
+          ShiftState.CAPS_LOCK -> palette.accent
+        }
+      val shiftTint =
+        when (state.shiftState) {
+          ShiftState.OFF -> palette.textPrimary
+          ShiftState.SHIFTED -> palette.accent
+          ShiftState.CAPS_LOCK -> palette.onAccent
+        }
+      IconKeyCap(
+        icon =
+          if (state.shiftState == ShiftState.CAPS_LOCK) Icons.Rounded.Upload
+          else Icons.Rounded.KeyboardArrowUp,
+        contentDescription = stringResource(R.string.cd_shift),
+        onClick = onShiftTap,
+        onLongClick = onShiftLongPress,
+        modifier = Modifier.weight(1.25f),
+        backgroundColor = shiftBg,
+        iconTint = shiftTint,
+        borderColor = if (state.shiftState != ShiftState.OFF) palette.accent else palette.keyCapBorder,
+        height = compactHeight,
+        showActiveDot = state.shiftState == ShiftState.CAPS_LOCK,
+        animateEffects = state.keypressEffectsEnabled,
+        testTag = "key_shift",
+      )
+
+      WijesekaraLayout.row3.forEach { wKey ->
+        KeyCap(
+          label = wKey.label(isShifted),
+          subtitle = wKey.secondaryLabel(isShifted),
+          onClick = { onWijesekaraKey(wKey) },
+          modifier = Modifier.weight(1f),
+          height = compactHeight,
+          fontSize = 17.sp,
+          animateEffects = state.keypressEffectsEnabled,
+          testTag = "wkey_${wKey.id}",
+        )
+      }
+
+      RepeatableIconKeyCap(
+        icon = Icons.AutoMirrored.Rounded.Backspace,
+        contentDescription = stringResource(R.string.cd_backspace),
+        onTrigger = onBackspace,
+        modifier = Modifier.weight(1.25f),
+        height = compactHeight,
+        longPressDelayMs = state.longPressDurationMs.toLong(),
+        animateEffects = state.keypressEffectsEnabled,
+        testTag = "key_backspace",
+      )
+    }
+
+    // Bottom row
+    BottomActionRow(
+      state = state,
+      keyHeight = compactHeight,
+      keyGap = keyGap,
+      onOpenSymbols = onOpenSymbols,
+      onPunctuation = onPunctuation,
+      onSwitchIme = onSwitchIme,
+      onOpenEmoji = onOpenEmoji,
+      onSpace = onSpace,
+      onEnter = onEnter,
+    )
   }
 }
 
@@ -206,7 +473,6 @@ private fun LettersLayout(
     modifier = Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 8.dp, bottom = 10.dp),
     verticalArrangement = Arrangement.spacedBy(rowGap),
   ) {
-    // Row 1
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       KeyboardData.letterRow1.forEachIndexed { idx, letter ->
         val display = if (state.isUppercase) letter.uppercase() else letter
@@ -216,12 +482,12 @@ private fun LettersLayout(
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
           height = keyHeight,
+          animateEffects = state.keypressEffectsEnabled,
           testTag = "key_$letter",
         )
       }
     }
 
-    // Row 2
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
       horizontalArrangement = Arrangement.spacedBy(keyGap),
@@ -233,12 +499,12 @@ private fun LettersLayout(
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
           height = keyHeight,
+          animateEffects = state.keypressEffectsEnabled,
           testTag = "key_$letter",
         )
       }
     }
 
-    // Row 3: Shift + Z..M + Repeatable Backspace
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       val shiftBg =
         when (state.shiftState) {
@@ -274,6 +540,7 @@ private fun LettersLayout(
         iconSize = 23.dp,
         showActiveDot = state.shiftState == ShiftState.CAPS_LOCK,
         activeDotColor = palette.onAccent,
+        animateEffects = state.keypressEffectsEnabled,
         testTag = "key_shift",
       )
 
@@ -284,6 +551,7 @@ private fun LettersLayout(
           onClick = { onCharacter(letter) },
           modifier = Modifier.weight(1f),
           height = keyHeight,
+          animateEffects = state.keypressEffectsEnabled,
           testTag = "key_$letter",
         )
       }
@@ -294,99 +562,130 @@ private fun LettersLayout(
         onTrigger = onBackspace,
         modifier = Modifier.weight(1.45f),
         height = keyHeight,
+        longPressDelayMs = state.longPressDurationMs.toLong(),
+        animateEffects = state.keypressEffectsEnabled,
         testTag = "key_backspace",
       )
     }
 
-    // Row 4: ?123, Comma/@, Globe (if another IME enabled), Emoji, Spacebar, Period, Enter
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(keyGap),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      KeyCap(
-        label = "?123",
-        onClick = onOpenSymbols,
-        modifier = Modifier.weight(1.38f),
-        backgroundColor = palette.keyCapFunction,
-        lipColor = palette.keyCapLipFunction,
-        height = keyHeight,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        testTag = "key_symbols",
-      )
+    BottomActionRow(
+      state = state,
+      keyHeight = keyHeight,
+      keyGap = keyGap,
+      onOpenSymbols = onOpenSymbols,
+      onPunctuation = onPunctuation,
+      onSwitchIme = onSwitchIme,
+      onOpenEmoji = onOpenEmoji,
+      onSpace = onSpace,
+      onEnter = onEnter,
+    )
+  }
+}
 
-      KeyCap(
-        label = if (state.fieldMode == InputFieldMode.EMAIL) "@" else ",",
-        onClick = {
-          if (state.fieldMode == InputFieldMode.EMAIL) onPunctuation("@") else onPunctuation(",")
-        },
-        modifier = Modifier.weight(0.95f),
-        backgroundColor = palette.keyCapFunction,
-        lipColor = palette.keyCapLipFunction,
-        height = keyHeight,
-        fontSize = 18.sp,
-      )
+@Composable
+private fun BottomActionRow(
+  state: KeyboardUiState,
+  keyHeight: Dp,
+  keyGap: Dp,
+  onOpenSymbols: () -> Unit,
+  onPunctuation: (String) -> Unit,
+  onSwitchIme: () -> Unit,
+  onOpenEmoji: () -> Unit,
+  onSpace: () -> Unit,
+  onEnter: () -> Unit,
+) {
+  val palette = YakaThemeTokens.palette
+  val isSinhalaMode = state.inputMode != KeyboardInputMode.ENGLISH && state.fieldMode == InputFieldMode.TEXT
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(keyGap),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    KeyCap(
+      label = "?123",
+      onClick = onOpenSymbols,
+      modifier = Modifier.weight(1.38f),
+      backgroundColor = palette.keyCapFunction,
+      lipColor = palette.keyCapLipFunction,
+      height = keyHeight,
+      fontSize = 13.sp,
+      fontWeight = FontWeight.SemiBold,
+      animateEffects = state.keypressEffectsEnabled,
+      testTag = "key_symbols",
+    )
 
-      if (state.hasNextInputMethod) {
-        IconKeyCap(
-          icon = Icons.Rounded.Language,
-          contentDescription = stringResource(R.string.cd_next_keyboard),
-          onClick = onSwitchIme,
-          modifier = Modifier.weight(0.95f),
-          height = keyHeight,
-          iconSize = 19.dp,
-        )
-      }
+    KeyCap(
+      label = if (state.fieldMode == InputFieldMode.EMAIL) "@" else ",",
+      onClick = {
+        if (state.fieldMode == InputFieldMode.EMAIL) onPunctuation("@") else onPunctuation(",")
+      },
+      modifier = Modifier.weight(0.95f),
+      backgroundColor = palette.keyCapFunction,
+      lipColor = palette.keyCapLipFunction,
+      height = keyHeight,
+      fontSize = 18.sp,
+      animateEffects = state.keypressEffectsEnabled,
+    )
 
+    if (state.hasNextInputMethod) {
       IconKeyCap(
-        icon = Icons.Rounded.SentimentSatisfiedAlt,
-        contentDescription = stringResource(R.string.cd_emoji),
-        onClick = onOpenEmoji,
+        icon = Icons.Rounded.Language,
+        contentDescription = stringResource(R.string.cd_next_keyboard),
+        onClick = onSwitchIme,
         modifier = Modifier.weight(0.95f),
         height = keyHeight,
-        iconSize = 20.dp,
-        testTag = "key_emoji",
-      )
-
-      KeyCap(
-        label = if (state.isTransliterationActive) "සිංහල" else "English",
-        onClick = onSpace,
-        modifier = Modifier.weight(if (state.hasNextInputMethod) 3.1f else 4.05f),
-        backgroundColor = palette.keySpacebarBg,
-        textColor = if (state.isTransliterationActive) palette.textPrimary else palette.textSecondary,
-        borderColor =
-          if (state.isTransliterationActive) palette.accent.copy(alpha = 0.45f)
-          else palette.keyCapBorder,
-        height = keyHeight,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Medium,
-        showHomingBar = true,
-        homingBarColor =
-          if (state.isTransliterationActive) palette.accent
-          else palette.textTertiary.copy(alpha = 0.45f),
-        testTag = "key_space",
-        accessibilityLabel = "Space",
-      )
-
-      KeyCap(
-        label = ".",
-        onClick = { onPunctuation(".") },
-        modifier = Modifier.weight(0.95f),
-        backgroundColor = palette.keyCapFunction,
-        lipColor = palette.keyCapLipFunction,
-        height = keyHeight,
-        fontSize = 20.sp,
-        testTag = "key_period",
-      )
-
-      EnterKeyCap(
-        enterAction = state.enterAction,
-        onClick = onEnter,
-        height = keyHeight,
-        modifier = Modifier.weight(1.42f),
+        iconSize = 19.dp,
+        animateEffects = state.keypressEffectsEnabled,
       )
     }
+
+    IconKeyCap(
+      icon = Icons.Rounded.SentimentSatisfiedAlt,
+      contentDescription = stringResource(R.string.cd_emoji),
+      onClick = onOpenEmoji,
+      modifier = Modifier.weight(0.95f),
+      height = keyHeight,
+      iconSize = 20.dp,
+      animateEffects = state.keypressEffectsEnabled,
+      testTag = "key_emoji",
+    )
+
+    KeyCap(
+      label = if (state.fieldMode == InputFieldMode.TEXT) state.inputMode.spacebarLabel else "English",
+      onClick = onSpace,
+      modifier = Modifier.weight(if (state.hasNextInputMethod) 3.1f else 4.05f),
+      backgroundColor = palette.keySpacebarBg,
+      textColor = if (isSinhalaMode) palette.textPrimary else palette.textSecondary,
+      borderColor = if (isSinhalaMode) palette.accent.copy(alpha = 0.45f) else palette.keyCapBorder,
+      height = keyHeight,
+      fontSize = 12.sp,
+      fontWeight = FontWeight.Medium,
+      showHomingBar = true,
+      homingBarColor = if (isSinhalaMode) palette.accent else palette.textTertiary.copy(alpha = 0.45f),
+      animateEffects = state.keypressEffectsEnabled,
+      testTag = "key_space",
+      accessibilityLabel = "Space",
+    )
+
+    KeyCap(
+      label = ".",
+      onClick = { onPunctuation(".") },
+      modifier = Modifier.weight(0.95f),
+      backgroundColor = palette.keyCapFunction,
+      lipColor = palette.keyCapLipFunction,
+      height = keyHeight,
+      fontSize = 20.sp,
+      animateEffects = state.keypressEffectsEnabled,
+      testTag = "key_period",
+    )
+
+    EnterKeyCap(
+      enterAction = state.enterAction,
+      onClick = onEnter,
+      height = keyHeight,
+      animateEffects = state.keypressEffectsEnabled,
+      modifier = Modifier.weight(1.42f),
+    )
   }
 }
 
@@ -423,6 +722,7 @@ private fun SymbolsLayout(
           modifier = Modifier.weight(1f),
           height = keyHeight,
           fontSize = 18.sp,
+          animateEffects = state.keypressEffectsEnabled,
         )
       }
     }
@@ -435,6 +735,7 @@ private fun SymbolsLayout(
           modifier = Modifier.weight(1f),
           height = keyHeight,
           fontSize = 18.sp,
+          animateEffects = state.keypressEffectsEnabled,
         )
       }
     }
@@ -449,6 +750,7 @@ private fun SymbolsLayout(
         height = keyHeight,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
+        animateEffects = state.keypressEffectsEnabled,
       )
       row3.forEach { sym ->
         KeyCap(
@@ -457,6 +759,7 @@ private fun SymbolsLayout(
           modifier = Modifier.weight(1f),
           height = keyHeight,
           fontSize = 18.sp,
+          animateEffects = state.keypressEffectsEnabled,
         )
       }
       RepeatableIconKeyCap(
@@ -464,13 +767,15 @@ private fun SymbolsLayout(
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
         height = keyHeight,
+        longPressDelayMs = state.longPressDurationMs.toLong(),
+        animateEffects = state.keypressEffectsEnabled,
         modifier = Modifier.weight(1.45f),
       )
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
       KeyCap(
-        label = if (state.language == KeyboardLanguage.SINHALA) "සිං" else "ABC",
+        label = state.inputMode.shortLabel,
         onClick = onOpenLetters,
         modifier = Modifier.weight(1.45f),
         backgroundColor = palette.accentContainer,
@@ -478,8 +783,9 @@ private fun SymbolsLayout(
         textColor = palette.onAccentContainer,
         borderColor = palette.accent.copy(alpha = 0.6f),
         height = keyHeight,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
+        animateEffects = state.keypressEffectsEnabled,
       )
       KeyCap(
         label = ",",
@@ -489,6 +795,7 @@ private fun SymbolsLayout(
         lipColor = palette.keyCapLipFunction,
         height = keyHeight,
         fontSize = 18.sp,
+        animateEffects = state.keypressEffectsEnabled,
       )
       if (state.hasNextInputMethod) {
         IconKeyCap(
@@ -498,6 +805,7 @@ private fun SymbolsLayout(
           modifier = Modifier.weight(1f),
           height = keyHeight,
           iconSize = 19.dp,
+          animateEffects = state.keypressEffectsEnabled,
         )
       }
       IconKeyCap(
@@ -509,6 +817,7 @@ private fun SymbolsLayout(
         lipColor = palette.keyCapLip,
         iconTint = palette.textSecondary,
         height = keyHeight,
+        animateEffects = state.keypressEffectsEnabled,
       )
       KeyCap(
         label = ".",
@@ -518,11 +827,13 @@ private fun SymbolsLayout(
         lipColor = palette.keyCapLipFunction,
         height = keyHeight,
         fontSize = 20.sp,
+        animateEffects = state.keypressEffectsEnabled,
       )
       EnterKeyCap(
         enterAction = state.enterAction,
         onClick = onEnter,
         height = keyHeight,
+        animateEffects = state.keypressEffectsEnabled,
         modifier = Modifier.weight(1.45f),
       )
     }
@@ -534,6 +845,8 @@ private fun NumericPadLayout(
   isPhone: Boolean,
   isPin: Boolean,
   enterAction: EnterAction,
+  animateEffects: Boolean,
+  longPressDelayMs: Long,
   onCharacter: (String) -> Unit,
   onBackspace: () -> Unit,
   onEnter: () -> Unit,
@@ -546,7 +859,7 @@ private fun NumericPadLayout(
   ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       listOf("1", "2", "3").forEach { d ->
-        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp)
+        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
       }
       if (isPin) {
         Spacer(modifier = Modifier.weight(0.8f))
@@ -558,12 +871,13 @@ private fun NumericPadLayout(
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
           height = 52.dp,
+          animateEffects = animateEffects,
         )
       }
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       listOf("4", "5", "6").forEach { d ->
-        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp)
+        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
       }
       if (isPin) {
         Spacer(modifier = Modifier.weight(0.8f))
@@ -575,12 +889,13 @@ private fun NumericPadLayout(
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
           height = 52.dp,
+          animateEffects = animateEffects,
         )
       }
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       listOf("7", "8", "9").forEach { d ->
-        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp)
+        KeyCap(label = d, onClick = { onCharacter(d) }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
       }
       RepeatableIconKeyCap(
         icon = Icons.AutoMirrored.Rounded.Backspace,
@@ -588,6 +903,8 @@ private fun NumericPadLayout(
         onTrigger = onBackspace,
         modifier = Modifier.weight(0.8f),
         height = 52.dp,
+        longPressDelayMs = longPressDelayMs,
+        animateEffects = animateEffects,
       )
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -601,9 +918,10 @@ private fun NumericPadLayout(
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
           height = 52.dp,
+          animateEffects = animateEffects,
         )
       }
-      KeyCap(label = "0", onClick = { onCharacter("0") }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp)
+      KeyCap(label = "0", onClick = { onCharacter("0") }, modifier = Modifier.weight(1f), height = 52.dp, fontSize = 22.sp, animateEffects = animateEffects)
       if (isPin) {
         Spacer(modifier = Modifier.weight(1f))
       } else {
@@ -614,75 +932,141 @@ private fun NumericPadLayout(
           backgroundColor = palette.keyCapFunction,
           lipColor = palette.keyCapLipFunction,
           height = 52.dp,
+          animateEffects = animateEffects,
         )
       }
-      EnterKeyCap(enterAction = enterAction, onClick = onEnter, modifier = Modifier.weight(0.8f), height = 52.dp)
+      EnterKeyCap(enterAction = enterAction, onClick = onEnter, modifier = Modifier.weight(0.8f), height = 52.dp, animateEffects = animateEffects)
     }
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EmojiPickerLayout(
   state: KeyboardUiState,
   onSelectCategory: (Int) -> Unit,
+  onSearchChange: (String) -> Unit,
   onEmojiSelected: (String) -> Unit,
+  onToggleFavorite: (String) -> Unit,
   onBackToLetters: () -> Unit,
   onBackspace: () -> Unit,
 ) {
   val palette = YakaThemeTokens.palette
-  val category = KeyboardData.emojiCategories.getOrElse(state.emojiCategoryIndex) {
-    KeyboardData.emojiCategories.first()
-  }
+  val tabs =
+    listOf(
+      -3 to "🕒",
+      -2 to "🔥",
+      -1 to "★",
+    ) + KeyboardData.emojiCategories.mapIndexed { idx, cat -> idx to cat.icon }
 
-  Column(modifier = Modifier.fillMaxWidth().height(234.dp).padding(horizontal = 6.dp, vertical = 6.dp)) {
+  val displayedEmojis =
+    when {
+      state.emojiSearchQuery.isNotBlank() -> KeyboardData.searchEmojis(state.emojiSearchQuery)
+      state.emojiCategoryIndex == -3 -> state.emojiHistory.recent
+      state.emojiCategoryIndex == -2 -> state.emojiHistory.frequent
+      state.emojiCategoryIndex == -1 -> state.emojiHistory.favorites
+      else ->
+        KeyboardData.emojiCategories.getOrElse(state.emojiCategoryIndex) {
+          KeyboardData.emojiCategories.first()
+        }.emojis
+    }
+
+  val tabLabel =
+    when {
+      state.emojiSearchQuery.isNotBlank() -> "Tag: ${state.emojiSearchQuery}"
+      state.emojiCategoryIndex == -3 -> "Recent"
+      state.emojiCategoryIndex == -2 -> "Frequent"
+      state.emojiCategoryIndex == -1 -> "Favorites (long-press emoji)"
+      else -> KeyboardData.emojiCategories.getOrNull(state.emojiCategoryIndex)?.label ?: "Emojis"
+    }
+
+  Column(modifier = Modifier.fillMaxWidth().height(250.dp).padding(horizontal = 6.dp, vertical = 6.dp)) {
     Row(
-      modifier = Modifier.fillMaxWidth().height(42.dp),
-      horizontalArrangement = Arrangement.SpaceEvenly,
+      modifier = Modifier.fillMaxWidth().height(38.dp),
+      horizontalArrangement = Arrangement.spacedBy(2.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      KeyboardData.emojiCategories.forEachIndexed { index, cat ->
-        val selected = index == state.emojiCategoryIndex
+      tabs.forEach { (id, icon) ->
+        val selected = state.emojiSearchQuery.isBlank() && state.emojiCategoryIndex == id
         Box(
           modifier =
             Modifier.weight(1f)
-              .height(38.dp)
-              .padding(horizontal = 2.dp)
-              .clip(RoundedCornerShape(10.dp))
+              .height(34.dp)
+              .clip(RoundedCornerShape(9.dp))
               .background(if (selected) palette.accentContainer else Color.Transparent)
               .border(
                 width = if (selected) 0.75.dp else 0.dp,
                 color = if (selected) palette.accent.copy(alpha = 0.6f) else Color.Transparent,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(9.dp),
               )
-              .clickable { onSelectCategory(index) },
+              .clickable { onSelectCategory(id) },
           contentAlignment = Alignment.Center,
         ) {
-          Text(text = cat.icon, fontSize = 18.sp)
+          Text(text = icon, fontSize = 16.sp)
         }
       }
     }
 
-    LazyVerticalGrid(
-      columns = GridCells.Fixed(8),
-      modifier = Modifier.fillMaxWidth().weight(1f),
-      contentPadding = PaddingValues(vertical = 4.dp),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
-      horizontalArrangement = Arrangement.spacedBy(2.dp),
+    // Quick keyword search chips (no nested IME focus conflict)
+    Row(
+      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 3.dp),
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-      items(category.emojis) { emoji ->
+      listOf("smile", "love", "lk", "food", "party", "fire", "ok").forEach { tag ->
+        val active = state.emojiSearchQuery == tag
         Box(
           modifier =
-            Modifier.height(42.dp)
-              .clip(RoundedCornerShape(8.dp))
-              .clickable { onEmojiSelected(emoji) },
-          contentAlignment = Alignment.Center,
+            Modifier.clip(RoundedCornerShape(8.dp))
+              .background(if (active) palette.accent else palette.keyCapFunction)
+              .clickable { onSearchChange(if (active) "" else tag) }
+              .padding(horizontal = 9.dp, vertical = 3.dp)
         ) {
-          Text(text = emoji, fontSize = 23.sp)
+          Text(
+            text = tag,
+            color = if (active) palette.onAccent else palette.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+          )
         }
       }
     }
 
-    Spacer(modifier = Modifier.height(4.dp))
+    if (displayedEmojis.isEmpty()) {
+      Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+        Text(
+          text = "No emojis here yet. Long-press any emoji to favorite it.",
+          color = palette.textSecondary,
+          fontSize = 12.sp,
+        )
+      }
+    } else {
+      LazyVerticalGrid(
+        columns = GridCells.Fixed(8),
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        contentPadding = PaddingValues(vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        items(displayedEmojis) { emoji ->
+          val isFav = emoji in state.emojiHistory.favorites
+          Box(
+            modifier =
+              Modifier.height(40.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (isFav) palette.accentContainer.copy(alpha = 0.5f) else Color.Transparent)
+                .combinedClickable(
+                  onClick = { onEmojiSelected(emoji) },
+                  onLongClick = { onToggleFavorite(emoji) },
+                ),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(text = emoji, fontSize = 22.sp)
+          }
+        }
+      }
+    }
+
+    Spacer(modifier = Modifier.height(3.dp))
 
     Row(
       modifier = Modifier.fillMaxWidth(),
@@ -690,26 +1074,29 @@ private fun EmojiPickerLayout(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       KeyCap(
-        label = if (state.language == KeyboardLanguage.SINHALA) "සිං" else "ABC",
+        label = state.inputMode.shortLabel,
         onClick = onBackToLetters,
         backgroundColor = palette.accentContainer,
         lipColor = palette.keyCapLipAccent.copy(alpha = 0.55f),
         textColor = palette.onAccentContainer,
         borderColor = palette.accent.copy(alpha = 0.6f),
-        height = 44.dp,
-        fontSize = 14.sp,
+        height = 42.dp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.size(width = 68.dp, height = 44.dp),
+        animateEffects = state.keypressEffectsEnabled,
+        modifier = Modifier.size(width = 66.dp, height = 42.dp),
       )
 
-      Text(text = category.label, color = palette.textSecondary, fontSize = 12.sp)
+      Text(text = tabLabel, color = palette.textSecondary, fontSize = 11.sp, maxLines = 1)
 
       RepeatableIconKeyCap(
         icon = Icons.AutoMirrored.Rounded.Backspace,
         contentDescription = stringResource(R.string.cd_backspace),
         onTrigger = onBackspace,
-        height = 44.dp,
-        modifier = Modifier.size(width = 64.dp, height = 44.dp),
+        height = 42.dp,
+        longPressDelayMs = state.longPressDurationMs.toLong(),
+        animateEffects = state.keypressEffectsEnabled,
+        modifier = Modifier.size(width = 64.dp, height = 42.dp),
       )
     }
   }

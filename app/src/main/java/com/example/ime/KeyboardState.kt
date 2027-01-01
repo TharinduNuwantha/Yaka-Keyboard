@@ -1,7 +1,14 @@
 package com.example.ime
 
+import com.example.settings.KeyboardHeightPreset
+import com.example.settings.KeyboardInputMode
 import com.example.settings.KeyboardLanguage
 import com.example.settings.ThemeMode
+import com.example.tools.ClipboardItem
+import com.example.tools.EmojiHistoryState
+import com.example.tools.LaunchableApp
+import com.example.tools.TextShortcut
+import com.example.tools.VoiceTypingState
 
 enum class InputFieldMode {
   TEXT,
@@ -20,6 +27,16 @@ enum class KeyboardLayout {
   EMOJI,
 }
 
+enum class KeyboardPanel {
+  NONE,
+  TOOLS_DRAWER,
+  CALCULATOR,
+  QUICK_TEXT,
+  CLIPBOARD,
+  APP_SEARCH,
+  VOICE,
+}
+
 enum class ShiftState {
   OFF,
   SHIFTED,
@@ -36,21 +53,51 @@ enum class EnterAction {
 }
 
 data class KeyboardUiState(
-  val language: KeyboardLanguage = KeyboardLanguage.SINHALA,
-  val preferredLanguage: KeyboardLanguage = KeyboardLanguage.SINHALA,
+  val inputMode: KeyboardInputMode = KeyboardInputMode.SINHALA_PHONETIC,
+  val preferredInputMode: KeyboardInputMode = KeyboardInputMode.SINHALA_PHONETIC,
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
+  val heightPreset: KeyboardHeightPreset = KeyboardHeightPreset.NORMAL,
+  val keypressEffectsEnabled: Boolean = true,
+  val longPressDurationMs: Int = 380,
+  val doubleSpacePeriodEnabled: Boolean = true,
+  val showSuggestionBar: Boolean = true,
+  val autoCapitalizationEnabled: Boolean = false,
   val fieldMode: InputFieldMode = InputFieldMode.TEXT,
   val layout: KeyboardLayout = KeyboardLayout.LETTERS,
+  val activePanel: KeyboardPanel = KeyboardPanel.NONE,
   val shiftState: ShiftState = ShiftState.OFF,
   val enterAction: EnterAction = EnterAction.ENTER,
   val composingRaw: String = "",
   val suggestions: List<String> = emptyList(),
+  val shortcutSuggestions: List<TextShortcut> = emptyList(),
+  val allShortcuts: List<TextShortcut> = emptyList(),
+  val clipboardItems: List<ClipboardItem> = emptyList(),
+  val clipboardSearchQuery: String = "",
+  val clipboardStatusMessage: String? = null,
+  val emojiHistory: EmojiHistoryState = EmojiHistoryState(),
+  val emojiSearchQuery: String = "",
+  val emojiCategoryIndex: Int = 0, // -3=Recent, -2=Frequent, -1=Favorites, 0..3=categories
+  val calculatorExpression: String = "",
+  val calculatorPreview: String? = null,
+  val calculatorError: String? = null,
+  val launchableApps: List<LaunchableApp> = emptyList(),
+  val appSearchQuery: String = "",
+  val voiceState: VoiceTypingState = VoiceTypingState(),
   val hapticFeedbackEnabled: Boolean = true,
-  val emojiCategoryIndex: Int = 0,
   val hasNextInputMethod: Boolean = false,
 ) {
+  /** Backward-compatible view of the active language. */
+  val language: KeyboardLanguage
+    get() = inputMode.language
+
+  val preferredLanguage: KeyboardLanguage
+    get() = preferredInputMode.language
+
   val isTransliterationActive: Boolean
-    get() = language == KeyboardLanguage.SINHALA && fieldMode == InputFieldMode.TEXT
+    get() = inputMode == KeyboardInputMode.SINHALA_PHONETIC && fieldMode == InputFieldMode.TEXT
+
+  val isWijesekaraActive: Boolean
+    get() = inputMode == KeyboardInputMode.SINHALA_WIJESEKARA && fieldMode == InputFieldMode.TEXT
 
   val isNumericPad: Boolean
     get() =

@@ -45,9 +45,25 @@ class MainActivity : ComponentActivity() {
           onSelectTab = viewModel::selectTab,
           onEnableKeyboard = { ImeStatusHelper.openInputMethodSettings(this) },
           onSelectDefaultKeyboard = { ImeStatusHelper.showKeyboardPicker(this) },
-          onSelectDefaultLanguage = viewModel::setDefaultLanguage,
+          onSelectDefaultInputMode = viewModel::setDefaultInputMode,
           onSelectThemeMode = viewModel::setThemeMode,
+          onSelectHeightPreset = viewModel::setHeightPreset,
           onToggleVibration = viewModel::setHapticFeedbackEnabled,
+          onToggleKeypressEffects = viewModel::setKeypressEffectsEnabled,
+          onToggleDoubleSpacePeriod = viewModel::setDoubleSpacePeriodEnabled,
+          onToggleSuggestionBar = viewModel::setShowSuggestionBar,
+          onToggleAutoCap = viewModel::setAutoCapitalizationEnabled,
+          onSelectLongPressMs = viewModel::setLongPressDurationMs,
+          onSelectClipboardRetention = viewModel::setClipboardRetentionLimit,
+          onSaveShortcut = { t, e -> viewModel.saveShortcut(t, e) },
+          onDeleteShortcut = viewModel::deleteShortcut,
+          onClearShortcuts = viewModel::clearAllShortcuts,
+          onSaveCurrentClipboard = viewModel::saveCurrentClipboard,
+          onCopyClip = viewModel::copyClipboardItem,
+          onTogglePinClip = viewModel::togglePinClipboardItem,
+          onDeleteClip = viewModel::deleteClipboardItem,
+          onClearClipboard = viewModel::clearClipboardHistory,
+          onVoicePermissionResult = viewModel::refreshVoiceStatus,
           onOpenPrivacy = viewModel::openPrivacy,
           onClosePrivacy = viewModel::closePrivacy,
         )
@@ -58,13 +74,14 @@ class MainActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     viewModel.refreshImeStatus()
+    viewModel.refreshVoiceStatus()
   }
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    // Refresh after dismissing the system InputMethod picker dialog
     if (hasFocus) {
       viewModel.refreshImeStatus()
+      viewModel.refreshVoiceStatus()
     }
   }
 }

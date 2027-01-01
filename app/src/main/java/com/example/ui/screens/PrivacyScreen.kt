@@ -19,8 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NoAccounts
 import androidx.compose.material.icons.rounded.PhonelinkLock
 import androidx.compose.material.icons.rounded.Shield
@@ -55,32 +58,47 @@ fun PrivacyScreen(
       Triple(
         Icons.Rounded.WifiOff,
         "No Internet Permission",
-        "Yaka Keyboard does not request the INTERNET permission, so it cannot send anything over a network.",
+        "Yaka Keyboard itself does not request the INTERNET permission. All typing, Phonetic & Wijesekara engines, calculator, emoji search, and shortcuts stay completely offline.",
       ),
       Triple(
-        Icons.Rounded.NoAccounts,
-        "No Accounts or Registration",
-        "Start typing immediately without creating an account, signing in, or sharing personal details.",
+        Icons.Rounded.Mic,
+        "Optional Voice Typing",
+        "Microphone access (RECORD_AUDIO) is requested only when you tap Voice Typing. Yaka delegates speech recognition to your device's system speech service (which may use a network depending on that provider), never listens in the background, and stores zero audio files.",
+      ),
+      Triple(
+        Icons.Rounded.ContentPaste,
+        "User-Controlled Smart Clipboard",
+        "Yaka does not run a background clipboard listener. Items are saved locally only when you explicitly tap Save copied, items flagged sensitive (Android 13+) are skipped, and retention is strictly capped on-device.",
+      ),
+      Triple(
+        Icons.Rounded.Apps,
+        "Minimal App Launcher Queries",
+        "App Search queries only launchable home-screen apps via Android package visibility (<queries>) — never broad QUERY_ALL_PACKAGES access — and never uploads your app list.",
       ),
       Triple(
         Icons.Rounded.CloudOff,
-        "No Backend or Cloud Sync",
-        "Settings stay strictly on-device in Android DataStore with automatic cloud backup disabled and no remote servers or analytics.",
+        "No Accounts or Cloud Backup",
+        "Settings, shortcuts, clipboard saves, and emoji history live strictly in local Android DataStore with automatic cloud backup disabled (allowBackup=false) and zero remote analytics.",
       ),
       Triple(
         Icons.Rounded.PhonelinkLock,
         "Zero Keystroke Logging",
-        "Text goes straight to the focused app via Android's InputConnection and is never recorded or stored.",
+        "Your typed text goes straight to the focused app via Android's InputConnection and is never recorded or stored.",
       ),
       Triple(
         Icons.Rounded.Lock,
         "Password & PIN Protection",
-        "Transliteration, composing buffers, and suggestions turn off automatically in password and PIN fields.",
+        "Transliteration, composing buffers, suggestions, Smart Clipboard, and Voice Typing turn off automatically in password and PIN fields.",
+      ),
+      Triple(
+        Icons.Rounded.NoAccounts,
+        "No Sign-In Required",
+        "Start typing immediately without creating an account or sharing personal details.",
       ),
       Triple(
         Icons.Rounded.Shield,
-        "Offline Sinhala Engine",
-        "Every Singlish dictionary lookup and phonetic rule conversion runs locally on your phone.",
+        "Offline Sinhala Engines",
+        "Both the Singlish phonetic engine and the SLS 1134 Sinhala Wijesekara layout run locally on your device.",
       ),
     )
 
